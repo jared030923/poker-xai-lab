@@ -16,7 +16,7 @@ bots:                          # 좌석 1~5 (좌석 0 = 사람)
     - {style: loose, strength: 0.6}
     - {style: aggressive, strength: 0.6}
     - {style: base, strength: 0.6}
-  policy: rule                 # rule = 규칙 봇(위 성향 사용) | learned = Pluribus 프로 흉내 봇 + 위 성향(행동 확률을 기울임)
+  policy: learned              # rule = 규칙 봇(위 성향 사용) | learned = Pluribus 프로 흉내 봇 + 위 성향(행동 확률을 기울임)
   adapt: 0.0                   # 학습 봇이 엔진(좌석 0)의 성향을 보고 대응하는 강도 (0=끔, 0.5=보통). report_notes 5B.48
   reveal_styles: false         # 화면에 봇 성향 표시 (엔진은 항상 모름)
   think_ms: 450                # 화면 연출용 봇 행동 간격

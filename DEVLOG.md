@@ -30,6 +30,11 @@
   - RQ1·RQ2 본 수치는 6인 모델 기준이다.
   - `train_bot.py`, `train_fold.py`, `train_range.py`의 LightGBM `save_model`도 한글 경로에서 실패할 수 있다.
 
+## 2026-11-12 · 장승우 · 데모 봇 기본값을 학습 봇으로
+- 변경: `config/default.yaml` `bots.policy` rule → learned. 이유: 데모에서 더 사람 같은 상대(프로 흉내 봇)를 기본으로. `engine/config.py`의 코드 기본값(rule)은 그대로
+- 확인: 설정 불러오면 learned, 데모 서버 재시작
+- 남은 일 / 주의: `scripts/simulate.py`도 default.yaml을 읽으므로 `--set bots.policy=...`를 안 주면 이제 학습 봇으로 돌아감. RQ2 실험은 테이블마다 policy를 직접 지정해서 영향 없음
+
 ## 2026-11-12 · 장승우 · 깊은 프리플롭 올인 막기 (`preflop_allin_max_bb`=40, 채택)
 - 추가: `engine/config.py` `analysis.rollout_preflop`(기본 끔), `analysis.preflop_allin_max_bb`(기본 0=끔). `config/default.yaml`에 40. `tests/test_scenarios.py` `test_no_deep_preflop_shove_when_capped`. `docs/report_notes.md` 5B.50
 - 변경: `engine/ev_engine.py` `_apply_rollout` — `rollout_preflop`이면 프리플롭에도 롤아웃. `candidate_sizes` — 프리플롭 유효 스택이 40BB보다 깊고 4벳 전이면 올인 후보를 뺌. 이유: 데모에서 SB AA가 HJ 오픈에 3벳 대신 100BB 올인을 골랐음(한 번 행동 공식이 콜 받은 뒤 버는 몫을 빼서 강한 패를 올인 쪽으로 치우치게 함)
