@@ -1,0 +1,64 @@
+# 실험 설정 기본값 — 웹 UI '실험 설정' 패널, 또는 simulate.py --set key=value 로 덮어쓸 수 있다.
+name: demo
+
+game:
+  small_blind_bb: 0.5
+  start_stack_bb: 100          # 시작 스택 (캐시 게임 100BB)
+  auto_topup: true             # 핸드 시작 시 기준보다 적으면 시작 스택까지 자동 충전
+  topup_below_bb: 100
+  reset_stacks_each_hand: false  # true = RQ2 평가 조건(매 핸드 100BB)
+  seed: null                   # 정수로 고정하면 카드·봇 행동이 재현됨
+
+bots:                          # 좌석 1~5 (좌석 0 = 사람)
+  seats:
+    - {style: base, strength: 0.6}        # base | tight | loose | aggressive
+    - {style: tight, strength: 0.6}       # strength: 변형 강도 0~1
+    - {style: loose, strength: 0.6}
+    - {style: aggressive, strength: 0.6}
+    - {style: base, strength: 0.6}
+  policy: rule                 # rule = 규칙 봇(위 성향 사용) | learned = Pluribus 프로 흉내 봇 + 위 성향(행동 확률을 기울임)
+  adapt: 0.0                   # 학습 봇이 엔진(좌석 0)의 성향을 보고 대응하는 강도 (0=끔, 0.5=보통). report_notes 5B.48
+  reveal_styles: false         # 화면에 봇 성향 표시 (엔진은 항상 모름)
+  think_ms: 450                # 화면 연출용 봇 행동 간격
+
+analysis:
+  equity_sims: 600             # 승률 몬테카를로 횟수
+  ev_sims: 250                 # 베팅 후보별 '콜 범위' 승률 횟수
+  bet_sizes: [0.33, 0.5, 0.75, 1.0, 1.5]   # 팟 대비 베팅 크기 후보
+  preflop_open_bb: [2.0, 2.5, 3.0, 4.0]    # 프리플롭 첫 레이즈 크기 후보(BB)
+  preflop_reraise_mult: [2.5, 3.0, 4.0]    # 프리플롭 재레이즈 배수 후보
+  include_allin: true
+  range_temperature: 0.09      # 범위 추정 우도의 완만함 (작을수록 범위를 강하게 좁힘)
+  wide_range_entropy: 0.80     # 정규화 엔트로피가 이 이상이면 '추정 범위 넓음'
+  low_conf_raises: 3           # 한 스트리트 레이즈 수 ≥ 이 값이면 '추정 신뢰도 낮음'
+  low_conf_stack_bb: 200       # 유효 스택 ≥ 이 값이면 '추정 신뢰도 낮음'
+  equity_realization: 1.0      # 롤아웃 대신 쓰는 승률 실현 계수
+  stats_decay: 1.0             # 상대 성향을 최근 판 위주로 셈 (1=끔, 0.98≈최근 50판). report_notes 5B.49
+  preflop_oop_realization: 1.0 # 프리플롭 OOP 실현 계수 (1=끔). 실제로 재 보니 엔진은 OOP에서도 1.78배를 챙겨서 깎을 이유가 없음 (report_notes 5B.47)
+  rollout_n: 50                # 플롭 이후 '미리 쳐 보기' 횟수 (0=끔). 학습 봇이 남은 판을 대신 쳐서 EV를 잼 — 예전 엔진보다 공격적 +31 ±16, 섞인 +14 ±14 bb/100 (report_notes 5B 롤아웃 절)
+  rollout_top: 2               # 롤아웃할 공격 후보 수 (공식 EV 상위)
+  rollout_tilt: true           # 롤아웃 상대 봇을 좌석 실시간 통계로 기울임 — 끈 롤아웃보다 타이트 +42·루즈 +44·섞인 +20·공격적 +11 bb/100 (report_notes 5B.41)
+  range_model: learned         # rule(규칙) | learned(학습 MLP) — 모델 파일이 없으면 규칙으로 대체
+  fold_model: learned          # rule | learned(학습 LightGBM) — 콜 범위를 맞춘 뒤 세 시드 합쳐 learned가 +28 ±12 bb/100 (report_notes 5B.22)
+  model_dir: ../DATASET/models # 학습 모델 폴더
+
+explain:
+  generator: template          # template | llm (LLM_BASE_URL / LLM_API_KEY / LLM_MODEL 환경변수)
+  prompt_style: basic          # basic | numbers_first | step_by_step | json  (RQ3 프롬프트 4종)
+  info_level: 3                # 1 | 2 | 3  (RQ3 정보량)
+  separate_opinion: true       # RQ4: 엔진 설명과 LLM 의견 분리
+  opinion_source: potodds      # potodds | llm | none
+  llm_timeout_s: 5.0           # 초과 시 템플릿 설명으로 대체
+  max_retries: 2               # 검증 실패 시 재생성 횟수
+  number_tolerance_pp: 1.0     # 수치 검증 허용 오차
+
+mode:
+  play_mode: realtime          # realtime(실시간 분석) | review(사후 검증: 플레이 중 힌트 없음)
+  show_range: true
+  show_equity: true
+  show_ev: true
+  show_explanation: true
+
+log:
+  enabled: true
+  dir: logs                    # 결정 지점·핸드·설명 평가 로그 (JSONL)

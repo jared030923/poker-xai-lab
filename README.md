@@ -1,0 +1,164 @@
+# Poker XAI Lab — 데모 실험 환경
+
+> **불완전 정보 상황에서의 AI 의사결정과 설명 가능성 연구** (SW1분반 2조) 의 시연·실험용 데모.
+> 6인 노리밋 텍사스 홀덤을 *실험실*로 사용한다. 칩·결제·순위·보상 연출이 없고, 모든 금액은 **BB 단위 수치**로만 표시된다.
+
+계획서의 분석 파이프라인 ①~⑤와 RQ1~RQ4 실험 변수를 **모두 화면/설정에서 조정**할 수 있게 만든 최소 구성이다.
+모델 자리는 휴리스틱으로 채워 두었고, 학습 모델이 준비되면 **같은 인터페이스로 교체**하면 된다(아래 "교체 지점").
+
+---
+
+## 1. 실행
+
+```bash
+pip install -r requirements.txt
+uvicorn app.main:app --reload          # → http://localhost:8000
+```
+
+Python 3.10+ / 외부 서비스 불필요 (LLM 설명은 선택).
+
+LLM 설명을 쓰려면 OpenAI 호환 API 환경변수를 지정하고 설정에서 `생성기 = llm` 으로 바꾼다.
+
+```bash
+export LLM_BASE_URL=https://api.openai.com/v1     # Ollama: http://localhost:11434/v1, vLLM 등 가능
+export LLM_API_KEY=sk-...
+export LLM_MODEL=gpt-4o-mini                       # 또는 qwen2.5:7b, llama3.1:8b ...
+```
+
+API가 실패하거나 제한 시간(기본 5초)을 넘으면 계산값으로 만든 **템플릿 설명으로 자동 대체**되고 실패가 로그에 남는다.
+
+---
+
+## 2. 화면 구성
+
+| 영역 | 내용 | 관련 |
+|---|---|---|
+| 테이블 | 사람 1 + 봇 5, 포지션·스택(BB)·베팅, 오토 톱업 | 4.1(6) |
+| 행동 버튼 | 폴드/체크/콜 + **베팅 크기 후보**(설정값) + 직접 입력(가장 가까운 후보로 매핑, 원래 금액 기록) | 4.2 예외처리 |
+| **분석** 탭 | 추정 승률·필요 승률, 행동별 EV 막대(상대 폴드/콜/레이즈 확률 포함), 상대별 13×13 범위 + 족보 분포, `추정 범위 넓음`·`추정 신뢰도 낮음`·`판단 충돌` 표시 | ①②③, RQ1·RQ2 |
+| **설명** 탭 | 결론/근거 수치/설명/LLM 의견(분리), **⑤ 검증 결과**(수치 일치율·근거 없는 수치·결론 일치·논리 오류), 같은 결정 지점에서 **프롬프트 4종 × 정보량 3단계 × 의견 분리** 재생성 비교, **바꿔보기 테스트**, 프롬프트 원문 | ④⑤, RQ3·RQ4 |
+| **사후 검증** 탭 | 핸드 종료 후 결정 지점별 내 판단 vs 엔진 판단, EV 손실, 추정 승률 vs **실제 패 기준 승률**(오차), 상대의 실제 패가 추정 범위에서 차지한 확률(13×13에 빨간 테두리) | RQ1 |
+| **기록** 탭 | 좌석별 누적 BB·bb/100·톱업(수익과 분리), 내 누적 곡선, 세션 ID·시드·로그 파일 | 4.1(6) |
+| 실험 설정 | 아래 표의 모든 변수. “새 세션으로 적용” 또는 “현재 세션에 반영” | — |
+
+플레이 모드: **실시간 분석**(매 턴 힌트) / **사후 검증**(플레이 중 힌트 없음 → 종료 후 비교).
+
+---
+
+## 3. 조정 가능한 실험 변수 (`config/default.yaml`)
+
+| 그룹 | 키 | 설명 |
+|---|---|---|
+| game | `start_stack_bb`, `small_blind_bb` | 시작 스택·블라인드 |
+| | `auto_topup`, `topup_below_bb` | 오토 톱업 (계획서: 100BB 미만이면 100BB로) |
+| | `reset_stacks_each_hand` | RQ2 평가 조건(매 핸드 100BB) |
+| | `seed` | 카드·봇 행동 재현 |
+| bots | `seats[i].style` / `.strength` | 기본·타이트·루즈·공격적 / 변형 강도 0~1 |
+| | `reveal_styles` | 화면 표시 여부 (엔진은 **항상** 모름) |
+| analysis | `equity_sims`, `ev_sims` | 승률 몬테카를로 횟수 (응답 시간 ↔ 정확도) |
+| | `bet_sizes`, `preflop_open_bb`, `preflop_reraise_mult`, `include_allin` | 엔진의 베팅 크기 후보 |
+| | `range_temperature` | 범위 추정 우도의 완만함 |
+| | `wide_range_entropy` | `추정 범위 넓음` 기준 |
+| | `low_conf_raises`, `low_conf_stack_bb` | `추정 신뢰도 낮음` 기준 (드문 상황: 4벳 팟·깊은 스택) |
+| | `equity_realization` | 롤아웃 대신 쓰는 승률 실현 계수 |
+| explain | `generator` | `template` / `llm` |
+| | `prompt_style` | RQ3 프롬프트 4종: `basic`, `numbers_first`, `step_by_step`, `json` |
+| | `info_level` | RQ3 정보량 1(결론+EV) / 2(+승률·팟오즈·폴드확률) / 3(+상대 범위 요약) |
+| | `separate_opinion` | RQ4 엔진 설명과 LLM 의견 분리 여부 |
+| | `opinion_source` | LLM 자체 판단: `potodds`(기준선 대용) / `llm`(별도 질의) / `none` |
+| | `llm_timeout_s`, `max_retries`, `number_tolerance_pp` | 지연 시 대체, 검증 실패 시 재생성, 수치 허용 오차 |
+| mode | `play_mode`, `show_range/equity/ev/explanation` | 실시간/사후 검증, 표시 항목 |
+| log | `enabled`, `dir` | JSONL 로그 |
+
+---
+
+## 4. 연구 질문별 사용법
+
+**RQ1 예측** — 플레이 후 `사후 검증` 탭에서 결정 지점마다 추정 승률과 실제 패 기준 승률의 차이를 본다.
+여러 세션을 모은 뒤 `python scripts/analyze_logs.py` 로 스트리트별 RMSE를 확인한다.
+
+**RQ2 의사결정** — 배치 시뮬레이터(엔진 1 + 봇 5, 매 핸드 100BB, 같은 시드로 짝지은 비교):
+
+```bash
+python scripts/simulate.py --hands 500 --policies engine,potodds
+python scripts/simulate.py --hands 300 --policies engine,potodds \
+    --set bots.seats.0.style=tight --set bots.seats.1.style=tight     # 성향별 테이블
+```
+→ `results/sim-*.json|csv` 에 bb/100, 95% 신뢰구간, 짝지은 차이, 결정 수 저장.
+
+**RQ3 설명 충실도** — `설명` 탭에서 같은 결정 지점의 설명을 프롬프트·정보량만 바꿔 다시 생성하고 검증 결과를 비교한다.
+`바꿔보기 테스트`는 승률(±10%p)이나 폴드 확률(×1.5, ×0.5)을 흔들었을 때 **엔진 결론이 바뀌면 설명 결론도 바뀌는지**(일관성)를 기록한다.
+
+**RQ4 판단 충돌** — 분석 탭의 `판단 충돌` 표시는 엔진 결론과 'LLM 자체 판단'이 다를 때 뜬다.
+`의견 분리` 켬/끔으로 다시 생성해 결론 일치·수치 일치를 비교하고, 로그의 `opinion.conflict` 로 조건별 통과율을 집계한다.
+
+---
+
+## 5. 로그 형식 (`logs/session-<id>.jsonl`)
+
+| type | 내용 |
+|---|---|
+| `session` | 세션 ID, 시드, **전체 설정** (실험 재현용) |
+| `decision` | 결정 지점: 보드·내 패, 내 행동/엔진 행동, EV 손실, 추정 승률, **실제 패 기준 승률·오차**, 상대별 실제 패의 추정 확률, 행동별 EV 구성요소, 설명·프롬프트·검증 결과, 계산 시간 |
+| `hand` | 핸드 결과, 모든 플레이어의 패(폴드한 패 포함), 행동 기록 |
+| `reexplain` / `counterfactual` | 설정을 바꾼 재생성, 바꿔보기 테스트 결과 |
+
+화면 오른쪽 위 `로그 내보내기`로 현재 세션 파일을 내려받을 수 있다.
+
+---
+
+## 6. 프로젝트 구조와 교체 지점
+
+```
+engine/
+  cards.py        카드·7장 판정기          ← PokerKit으로 교체 가능 (evaluate 시그니처 유지)
+  game.py         6인 NLHE 규칙·사이드팟·쇼다운
+  strength.py     패 강도·족보 분류(계획서 4.1(5))·169 유형
+  behavior.py     공개 정보 → 행동 우도 (범위 모델·폴드 모델이 공유)
+  range_model.py  ① 범위 추정   RangeModel.estimate()     ← A: 학습 모델
+  equity.py       ② 승률 / 실제 패 기준 승률
+  ev_engine.py    ③ FoldModel.respond(), analyze()        ← B: 폴드 확률 모델·롤아웃
+  bots.py         봇 정책 BotPolicy.act()                  ← B: Pluribus 모방 봇 (TorchBotPolicy)
+  explain.py      ④ 프롬프트·생성·의견 분리                ← C
+  verify.py       ⑤ 규칙 기반 검증                         ← C
+  session.py      시연 세션·톱업·사후 검증·로그
+  config.py       실험 설정 스키마
+app/main.py       FastAPI REST API                         ← D
+app/static/       화면 (빌드 없는 HTML/JS — React 이전 전 시연용)
+scripts/          simulate.py (RQ2), analyze_logs.py, build_preflop_table.py
+```
+
+### 주요 API
+`GET /api/state` · `POST /api/hand/start` · `POST /api/action {kind, amount_bb}` ·
+`POST /api/explain/regenerate` · `POST /api/explain/counterfactual` · `GET /api/review/last` ·
+`GET|PUT /api/config` · `GET /api/log/export` — 자동 문서: `http://localhost:8000/docs`
+
+---
+
+## 7. 데모의 단순화 (연구 단계에서 대체할 부분)
+
+- **범위 추정·폴드 확률**: 기본값은 학습 모델(`analysis.range_model`·`fold_model: learned`, `engine/learned_models.py`). `rule`로 바꾸면 처음 데모의 '패 강도 백분위 × 행동 우도' 베이즈 갱신 규칙 모델을 쓴다.
+- **EV**: 현재 스트리트의 상대 반응(폴드/콜/레이즈)과 응답 범위 재추정까지 반영하고, 이후 스트리트 롤아웃은 `승률 × 팟 × 실현 계수`로 근사. 따라서 프리플롭 큰 베팅(쇼브)의 EV가 과대평가될 수 있다 — 계획서 4.1(3)의 롤아웃으로 대체 예정.
+- **봇**: 기본값(`bots.policy: rule`)은 자기 패 강도 기반 규칙 봇이다. 엔진의 행동 모델과 기준값이 일부 비슷하므로 이 봇 상대 수치는 점검용이다. RQ2 결과는 `bots.policy=learned`(Pluribus 프로 흉내 봇 + 좌석 성향)로 낸다(`docs/report_notes.md` 5B.17~5B.23).
+- **LLM 자체 판단**: 기본값은 '승률 vs 팟오즈' 기준선을 대용으로 쓴다. 실제 RQ4 실험은 `opinion_source=llm` 으로 진행.
+- 단일 사용자·메모리 세션 (DB·Docker·모니터링은 본 시스템 단계에서 추가).
+
+## 8. 학습 데이터 (저장소 밖)
+
+### 데모에 필요한 모델 파일 8개 (약 68MB)
+
+모델은 Git에 넣지 않고 이 저장소의 **Releases → `models-v1`** 에 올려 두었다. 저장소 폴더 **옆**에 `DATASET/models/` 폴더를 만들고 받는다.
+
+```bash
+mkdir -p ../DATASET/models
+gh release download models-v1 --dir ../DATASET/models
+```
+
+(gh가 없으면 GitHub 저장소 페이지 → Releases → `models-v1` 에서 파일 8개를 직접 받아 같은 폴더에 넣는다.)
+폴더 모양: `상위폴더/poker-xai-lab/`(이 저장소) 와 `상위폴더/DATASET/models/`(모델 8개).
+
+
+데이터는 크기 때문에 Git에 올리지 않는다. 팀 공유 드라이브에서 받아 저장소 옆 `../DATASET/processed/`에 둔다.
+- 칸 뜻과 만드는 방법: `docs/data_format.md`
+- 전체 설계(어떤 모델이 어떤 데이터를 쓰는지): `docs/overview.md`
+- 변경 기록: `DEVLOG.md`

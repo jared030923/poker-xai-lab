@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poker XAI Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">◇</div>
+    <div>
+      <div class="title">Poker XAI Lab <span class="ver">demo</span></div>
+      <div class="sub">불완전 정보 의사결정 · 설명 충실도 실험 환경 — 6인 NLHE</div>
+    </div>
+  </div>
+  <div class="topmeta">
+    <span class="pill neutral">연구용 시뮬레이션 · 실제 금전 없음 · 단위 BB</span>
+    <span class="pill" id="modePill">실시간 분석</span>
+    <span class="meta" id="sessMeta"></span>
+    <button class="btn ghost" id="btnExport" title="결정 지점 로그(JSONL) 내려받기">로그 내보내기</button>
+    <button class="btn" id="btnSettings">실험 설정</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="tablecol">
+    <div class="table-wrap">
+      <div class="table" id="table">
+        <div class="center">
+          <div class="street" id="streetLabel">대기 중</div>
+          <div class="board" id="board"></div>
+          <div class="pot">팟 <b id="pot">0</b> BB</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="actionbar" id="actionbar">
+      <div class="ab-row" id="abButtons"></div>
+      <div class="ab-row custom" id="abCustom">
+        <label>직접 입력</label>
+        <input type="range" id="customRange" step="0.1">
+        <input type="number" id="customNum" step="0.1">
+        <span class="unit">BB까지</span>
+        <button class="btn ghost" id="btnCustom">베팅</button>
+        <span class="hint">후보에 없는 금액은 가장 가까운 후보로 계산하고 원래 금액은 로그에 남깁니다</span>
+      </div>
+      <div class="ab-idle" id="abIdle">
+        <div id="resultLine" class="resultline"></div>
+        <button class="btn primary" id="btnNext">다음 핸드 시작</button>
+      </div>
+    </div>
+
+    <div class="feed">
+      <div class="feed-h">행동 기록</div>
+      <ol id="feed"></ol>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <nav class="tabs" id="tabs">
+      <button data-tab="analysis" class="on">분석</button>
+      <button data-tab="explain">설명</button>
+      <button data-tab="review">사후 검증</button>
+      <button data-tab="ledger">기록</button>
+    </nav>
+
+    <div class="tab on" id="tab-analysis">
+      <div class="empty" id="anEmpty">내 차례가 되면 상대 범위 · 승률 · 행동별 EV가 표시됩니다.</div>
+      <div id="anBody" hidden>
+        <div class="kpis">
+          <div class="kpi"><div class="k">추정 승률</div><div class="v" id="kEq">-</div></div>
+          <div class="kpi"><div class="k">필요 승률</div><div class="v" id="kPo">-</div></div>
+          <div class="kpi"><div class="k">콜 금액</div><div class="v" id="kCall">-</div></div>
+          <div class="kpi accent"><div class="k">엔진 판단</div><div class="v sm" id="kEngine">-</div></div>
+        </div>
+        <div class="flags" id="flags"></div>
+        <h4>행동별 EV <span class="muted">(BB, 현재 결정 이후 스택 변화 기대값)</span></h4>
+        <div id="evBars" class="evbars"></div>
+        <h4>상대 범위 추정 <span class="muted">(1,326 조합 → 13×13 · 족보 분류)</span></h4>
+        <div class="oppchips" id="oppChips"></div>
+        <div class="rangebox">
+          <div class="grid13" id="grid13"></div>
+          <div class="dist" id="dist"></div>
+        </div>
+        <div class="timing" id="timing"></div>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-explain">
+      <div class="empty" id="exEmpty">설명은 내 차례(실시간 분석 모드)에 생성됩니다.</div>
+      <div id="exBody" hidden>
+        <div class="expl" id="explCard"></div>
+        <div class="verify" id="verifyBox"></div>
+        <details class="block" open>
+          <summary>RQ3 · RQ4 — 같은 결정 지점에서 설정만 바꿔 다시 생성</summary>
+          <div class="ctl-grid">
+            <label>프롬프트 방식
+              <select id="rxStyle">
+                <option value="basic">basic · 결론→근거→설명</option>
+                <option value="numbers_first">numbers_first · 수치 먼저</option>
+                <option value="step_by_step">step_by_step · 단계별</option>
+                <option value="json">json · 구조화</option>
+              </select></label>
+            <label>정보량
+              <select id="rxInfo">
+                <option value="1">1단계 · 결론 + EV</option>
+                <option value="2">2단계 · + 승률·팟오즈·폴드확률</option>
+                <option value="3">3단계 · + 상대 범위 요약</option>
+              </select></label>
+            <label>의견 분리
+              <select id="rxSep">
+                <option value="true">분리 (엔진 설명 / 의견)</option>
+                <option value="false">분리 안 함</option>
+              </select></label>
+            <label>생성기
+              <select id="rxGen">
+                <option value="template">template</option>
+                <option value="llm">llm (API 설정 필요)</option>
+              </select></label>
+          </div>
+          <button class="btn ghost" id="btnRegen">이 설정으로 다시 생성</button>
+          <div id="variants" class="variants"></div>
+        </details>
+        <details class="block" open>
+          <summary>바꿔보기 테스트 — 입력을 흔들면 결론도 함께 바뀌는가</summary>
+          <div class="cf-btns">
+            <button class="btn ghost" data-cf='{"d_equity":0.1}'>승률 +10%p</button>
+            <button class="btn ghost" data-cf='{"d_equity":-0.1}'>승률 −10%p</button>
+            <button class="btn ghost" data-cf='{"fold_scale":1.5}'>폴드 확률 ×1.5</button>
+            <button class="btn ghost" data-cf='{"fold_scale":0.5}'>폴드 확률 ×0.5</button>
+          </div>
+          <div id="cfOut"></div>
+        </details>
+        <details class="block">
+          <summary>LLM에 전달되는 프롬프트 보기</summary>
+          <pre id="promptView"></pre>
+        </details>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-review">
+      <div class="empty" id="rvEmpty">핸드가 끝나면 결정 지점마다 추정 범위와 실제 패, 내 판단과 엔진 판단을 비교합니다.</div>
+      <div id="rvBody"></div>
+    </div>
+
+    <div class="tab" id="tab-ledger">
+      <div id="ledgerBody"></div>
+    </div>
+  </aside>
+</main>
+
+<div class="drawer-bg" id="drawerBg" hidden></div>
+<aside class="drawer" id="drawer" hidden>
+  <div class="drawer-h">
+    <div><b>실험 설정</b><div class="muted">모든 값은 로그의 session 레코드에 함께 저장됩니다</div></div>
+    <button class="btn ghost" id="btnCloseDrawer">닫기</button>
+  </div>
+  <form id="cfgForm" class="cfg"></form>
+  <div class="drawer-f">
+    <button class="btn ghost" id="btnCfgDefault">기본값</button>
+    <button class="btn ghost" id="btnCfgKeep" title="스택·기록을 유지하고 다음 결정부터 반영">현재 세션에 반영</button>
+    <button class="btn primary" id="btnCfgNew">새 세션으로 적용</button>
+  </div>
+</aside>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+{
+ "hands": 3000,
+ "seed": 2026,
+ "summary": {
+  "engine": {
+   "bb_per_100": -24.13,
+   "ci95": 89.64,
+   "allin_ev_bb_per_100": 15.27,
+   "allin_ev_ci95": 72.27,
+   "decisions": 4641,
+   "avg_model_ev_loss_bb": 0.0,
+   "seconds": 2514.9
+  }
+ },
+ "config": {
+  "name": "demo",
+  "game": {
+   "small_blind_bb": 0.5,
+   "start_stack_bb": 100.0,
+   "auto_topup": true,
+   "topup_below_bb": 100.0,
+   "reset_stacks_each_hand": false,
+   "seed": null
+  },
+  "bots": {
+   "seats": [
+    {
+     "style": "aggressive",
+     "strength": 0.6
+    },
+    {
+     "style": "aggressive",
+     "strength": 0.6
+    },
+    {
+     "style": "aggressive",
+     "strength": 0.6
+    },
+    {
+     "style": "aggressive",
+     "strength": 0.6
+    },
+    {
+     "style": "aggressive",
+     "strength": 0.6
+    }
+   ],
+   "policy": "learned",
+   "reveal_styles": false,
+   "think_ms": 450
+  },
+  "analysis": {
+   "equity_sims": 600,
+   "ev_sims": 250,
+   "bet_sizes": [
+    0.33,
+    0.5,
+    0.75,
+    1.0,
+    1.5
+   ],
+   "preflop_open_bb": [
+    2.0,
+    2.5,
+    3.0,
+    4.0
+   ],
+   "preflop_reraise_mult": [
+    2.5,
+    3.0,
+    4.0
+   ],
+   "include_allin": true,
+   "range_temperature": 0.09,
+   "wide_range_entropy": 0.8,
+   "low_conf_raises": 3,
+   "low_conf_stack_bb": 200.0,
+   "equity_realization": 1.0,
+   "range_model": "learned",
+   "fold_model": "learned",
+   "model_dir": "../DATASET/models",
+   "rollout_n": 150,
+   "rollout_top": 2
+  },
+  "explain": {
+   "generator": "template",
+   "prompt_style": "basic",
+   "info_level": 3,
+   "separate_opinion": true,
+   "opinion_source": "potodds",
+   "llm_timeout_s": 5.0,
+   "max_retries": 2,
+   "number_tolerance_pp": 1.0
+  },
+  "mode": {
+   "play_mode": "realtime",
+   "show_range": true,
+   "show_equity": true,
+   "show_ev": true,
+   "show_explanation": true
+  },
+  "log": {
+   "enabled": true,
+   "dir": "logs"
+  }
+ }
+}

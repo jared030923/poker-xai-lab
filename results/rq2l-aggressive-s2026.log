@@ -1,0 +1,4 @@
+  [engine] 500/1000 핸드
+  [engine] 1000/1000 핸드
+engine       +71.73 bb/100  (±99.17, 95% CI)  올인 기대값 +26.32 (±75.80)  결정 1334개  304.9s
+→ results/sim-20261111-174309-rq2l-aggressive-s2026.csv / .json
