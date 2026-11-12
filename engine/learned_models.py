@@ -97,7 +97,9 @@ NCOMBO = np.bincount(COMBO169, minlength=169)
 
 def model_dir(cfg_dir: str) -> Path:
     p = Path(cfg_dir)
-    return p if p.is_absolute() else ROOT / p
+    p = p if p.is_absolute() else ROOT / p
+    # DATASET이 없는 팀원 PC는 저장소에 든 데모용 모델 8개(6max)를 쓴다
+    return p if p.exists() else ROOT / "models"
 
 
 def history_before(hand, k: int, extra: str = "") -> str:

@@ -1,0 +1,151 @@
+{
+ "n_train": 24408,
+ "n_holdout": 6090,
+ "classes": [
+  "fold",
+  "passive",
+  "agg_small",
+  "agg_mid",
+  "agg_big"
+ ],
+ "size_edges": [
+  0.55,
+  0.9
+ ],
+ "cols": [
+  "street",
+  "pos",
+  "n_active",
+  "n_behind",
+  "pot",
+  "to_call",
+  "pot_odds",
+  "stack",
+  "spr",
+  "n_raise_street",
+  "n_call_street",
+  "n_raise_total",
+  "was_aggressor",
+  "invested",
+  "n_board",
+  "max_suit",
+  "paired",
+  "high_rank",
+  "connected",
+  "n_broadway",
+  "hole_hi",
+  "hole_lo",
+  "suited",
+  "pair",
+  "gap",
+  "hand_strength",
+  "pre_strength",
+  "flush_draw",
+  "oesd",
+  "made_class"
+ ],
+ "size_median": {
+  "preflop": [
+   0.5,
+   0.6,
+   1.25
+  ],
+  "flop": [
+   0.4,
+   0.75,
+   1.0
+  ],
+  "turn": [
+   0.417,
+   0.75,
+   1.25
+  ],
+  "river": [
+   0.4,
+   0.75,
+   1.351
+  ]
+ },
+ "lgbm": {
+  "iterations": 180,
+  "cv_logloss": 0.4162,
+  "holdout_logloss": 0.4233,
+  "holdout_acc": 0.8297
+ },
+ "lgbm_no_hand": {
+  "iterations": 103,
+  "cv_logloss": 0.7321,
+  "holdout_logloss": 0.7332,
+  "holdout_acc": 0.7064
+ },
+ "freq": {
+  "holdout_logloss": 0.9365,
+  "holdout_acc": 0.6911
+ },
+ "by_street": {
+  "preflop": {
+   "real": [
+    0.714,
+    0.108,
+    0.098,
+    0.037,
+    0.044
+   ],
+   "pred": [
+    0.717,
+    0.109,
+    0.098,
+    0.035,
+    0.04
+   ]
+  },
+  "flop": {
+   "real": [
+    0.127,
+    0.614,
+    0.193,
+    0.055,
+    0.011
+   ],
+   "pred": [
+    0.137,
+    0.615,
+    0.179,
+    0.057,
+    0.011
+   ]
+  },
+  "turn": {
+   "real": [
+    0.14,
+    0.645,
+    0.074,
+    0.112,
+    0.028
+   ],
+   "pred": [
+    0.134,
+    0.627,
+    0.08,
+    0.108,
+    0.051
+   ]
+  },
+  "river": {
+   "real": [
+    0.193,
+    0.506,
+    0.084,
+    0.128,
+    0.09
+   ],
+   "pred": [
+    0.199,
+    0.533,
+    0.093,
+    0.112,
+    0.062
+   ]
+  }
+ }
+}
