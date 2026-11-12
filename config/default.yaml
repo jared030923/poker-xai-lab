@@ -28,6 +28,7 @@ analysis:
   preflop_open_bb: [2.0, 2.5, 3.0, 4.0]    # 프리플롭 첫 레이즈 크기 후보(BB)
   preflop_reraise_mult: [2.5, 3.0, 4.0]    # 프리플롭 재레이즈 배수 후보
   include_allin: true
+  preflop_allin_max_bb: 40     # 프리플롭에서 유효 스택이 40BB보다 깊으면 4벳 전까지 올인 후보를 뺌 (0=끔). report_notes 5B.50
   range_temperature: 0.09      # 범위 추정 우도의 완만함 (작을수록 범위를 강하게 좁힘)
   wide_range_entropy: 0.80     # 정규화 엔트로피가 이 이상이면 '추정 범위 넓음'
   low_conf_raises: 3           # 한 스트리트 레이즈 수 ≥ 이 값이면 '추정 신뢰도 낮음'

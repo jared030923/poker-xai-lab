@@ -11,6 +11,12 @@
 - 남은 일 / 주의: 다음 사람이 알아야 할 것
 ```
 
+## 2026-11-12 · 장승우 · 깊은 프리플롭 올인 막기 (`preflop_allin_max_bb`=40, 채택)
+- 추가: `engine/config.py` `analysis.rollout_preflop`(기본 끔), `analysis.preflop_allin_max_bb`(기본 0=끔). `config/default.yaml`에 40. `tests/test_scenarios.py` `test_no_deep_preflop_shove_when_capped`. `docs/report_notes.md` 5B.50
+- 변경: `engine/ev_engine.py` `_apply_rollout` — `rollout_preflop`이면 프리플롭에도 롤아웃. `candidate_sizes` — 프리플롭 유효 스택이 40BB보다 깊고 4벳 전이면 올인 후보를 뺌. 이유: 데모에서 SB AA가 HJ 오픈에 3벳 대신 100BB 올인을 골랐음(한 번 행동 공식이 콜 받은 뒤 버는 몫을 빼서 강한 패를 올인 쪽으로 치우치게 함)
+- 확인: 프리플롭 롤아웃은 효과 없음(400번에도 올인 +21~24 > 3벳 +11~13, 봇이 100BB 올인을 29% 콜, 한 번 5~45초). 엔진은 4.6~5.9% 판에서 깊은 프리플롭 올인, 그 판에서만 +47 bb/100. 올인 막기 후 AA·KK 4배 3벳. 테스트 16개 통과. RQ2(rq2k 대비, 5테이블 × 3시드 × 1,000판, 올인 기대값 bb/100): 타이트 +17.7 ±44.6, 루즈 −33.3 ±62.3, 섞인 +11.0 ±55.5, 공격적 −16.3 ±63.0, 규칙 봇 +13.9 ±63.7, 합침 −1.4 ±26.0. 데이터 `results/sim-20261112-*-rq2n-{tight,loose,mix,aggressive,rule}-s*.csv`
+- 남은 일 / 주의: 40BB는 손으로 정한 값. 이름표 `rq2n`이 5B.49 실험(`rq2n-a0*`)과 겹침(파일은 안 섞임). 봇이 깊은 올인을 너무 넓게 콜하는 약점은 그대로(RQ2 한계로 기록). 데모 서버를 다시 켜야 반영됨
+
 ## 2026-11-12 · 장승우 · GitHub 비공개 저장소로 팀 공유
 - 추가: README 8절에 데모용 모델 파일 8개 받는 방법(Releases `models-v1`)
 - 변경: `.gitignore`에서 `results/`를 빼서 실험 결과도 올림(보고서 숫자 근거, 35MB). `logs/`(데모 기록)·캐시는 계속 제외. `__pycache__` 폴더 삭제
