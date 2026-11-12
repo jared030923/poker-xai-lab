@@ -42,6 +42,7 @@ analysis:
   range_model: learned         # rule(규칙) | learned(학습 MLP) — 모델 파일이 없으면 규칙으로 대체
   fold_model: learned          # rule | learned(학습 LightGBM) — 콜 범위를 맞춘 뒤 세 시드 합쳐 learned가 +28 ±12 bb/100 (report_notes 5B.22)
   model_dir: ../DATASET/models # 학습 모델 폴더
+  model_set: 2to6              # 6max(6인 핸드로 학습) | 2to6(2~6인 핸드로 학습, 6인에서도 같거나 나음 — report_notes 5B.51)
 
 explain:
   generator: template          # template | llm (LLM_BASE_URL / LLM_API_KEY / LLM_MODEL 환경변수)

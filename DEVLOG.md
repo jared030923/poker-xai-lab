@@ -11,8 +11,8 @@
 - 남은 일 / 주의: 다음 사람이 알아야 할 것
 ```
 
-## 2026-11-12 · 장승우 · 2~6인 판으로 범위·폴드 모델 재학습 (`analysis.model_set: 2to6`, 기본값은 6max 그대로)
-- 추가: 2~6인 데이터 `../DATASET/processed26`(13,703,301판, 결정 106,042,305개). 새 모델(`../DATASET/models`, 6인 파일은 그대로): `range26_mlp_p`, `range26_mlp_ph`, `range26_mlp_p_fteq_cal{,_s1,_s2}`, `range26_mlp_ph_fteq_cal`, `fold_lgbm_player26_final.txt`, `fold_pluribus_calib26.json`, 보고서 `fold_player_report26_final.json`, `seats26_eval_report.json`. `scripts/eval_seats.py`(인원별 6인 모델 vs 2~6인 모델). `engine/config.py` `analysis.model_set`(6max | 2to6, 기본 6max). `docs/report_notes.md` 5B.51
+## 2026-11-12 · 장승우 · 2~6인 판으로 범위·폴드 모델 재학습 (`analysis.model_set: 2to6`, 기본값도 2to6으로)
+- 추가: 2~6인 데이터 `../DATASET/processed26`(13,703,301판, 결정 106,042,305개). 새 모델(`../DATASET/models`, 6인 파일은 그대로): `range26_mlp_p`, `range26_mlp_ph`, `range26_mlp_p_fteq_cal{,_s1,_s2}`, `range26_mlp_ph_fteq_cal`, `fold_lgbm_player26_final.txt`, `fold_pluribus_calib26.json`, 보고서 `fold_player_report26_final.json`, `seats26_eval_report.json`. `scripts/eval_seats.py`(인원별 6인 모델 vs 2~6인 모델). `engine/config.py` `analysis.model_set`(6max | 2to6, 코드 기본 6max, `default.yaml`은 2to6). `docs/report_notes.md` 5B.51
 - 변경:
   - `scripts/build_dataset.py`: 2~6인 판을 남기고(7석 이상 테이블, 2석 전용 테이블 제외), 포지션 이름을 인원에 맞게 붙이고, `n_seats` 칸을 넣고, 파일 목록을 조각으로 나눠 돌릴 수 있게 했다.
   - `scripts/features.py`: 6인을 가정하던 곳에 인원을 받게 했다(`positions`·`order`).
@@ -23,7 +23,7 @@
   - `docs/data_format.md`: 2~6인 데이터 설명을 추가했다.
 - 확인: 인원별 test(6인 모델 → 2~6인 모델). 범위 169 유형 log-loss: 3인 4.786 → 4.555, 4인 4.590 → 4.436, 5인 4.460 → 4.373, 6인 4.356 → 4.304. 폴드 log-loss: 3인 0.660 → 0.610, 4인 0.604 → 0.576, 5인 0.564 → 0.550, 6인 0.5305 → 0.5296(AUC 0.7383 → 0.7391). 6인도 나빠지지 않음. Pluribus 보정 세트 p λ30 MSE 감소 8.2%(6인 8.1%). 엔진에서 `model_set: 2to6`이면 2~6인 모두 학습 모델이 불림(입력 60/74/32칸), `6max`는 예전과 같음. 테스트 16개 통과
 - 남은 일 / 주의:
-  - 기본값은 `6max`. 바꾸려면 `config/default.yaml` `analysis.model_set: 2to6`. 저장소 `models/`(팀원용 동봉 모델)에는 26 파일이 없으니, 바꾸면 그쪽에도 추가해야 함.
+  - (덧붙임) 사용자 확인 후 기본값을 `2to6`으로 바꿈: `config/default.yaml` `analysis.model_set: 2to6`. 엔진용 26 파일 6개(약 74MB)를 저장소 `models/`에도 넣음(동봉 모델 14개, 약 140MB). README·`learned_models.py` 주석의 모델 개수 수정. 확인: 기본 설정으로 2~6인 모두 학습 모델 호출(입력 60/74/32칸), 저장소 `models/`만으로도 2~6인 진행 됨, 테스트 16개 통과. 데모 서버는 다시 켜야 반영됨. 6인 모델로 돌리려면 `model_set: 6max`.
   - 폴드는 메모리 때문에 train 3,000만 줄 표본으로 학습했다.
   - `LearnedBot`(시뮬레이션 봇)은 아직 6인 기준이다.
   - range_eval npz(Pluribus·handhq_val)는 6인 판뿐이다.

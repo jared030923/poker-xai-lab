@@ -12,7 +12,7 @@
 
 **Windows 팀원: `run.bat` 더블클릭이면 끝.** 처음 한 번은 가상환경(`.venv`)을 만들고 라이브러리를 설치하느라 몇 분 걸리고(torch 포함), 그다음부터는 바로 서버가 켜지고 브라우저에 http://localhost:8000 이 열린다. 검은 창을 닫으면 데모가 꺼진다.
 - 미리 필요한 것: Python 3.11~3.12 ([python.org](https://www.python.org), 설치 화면에서 "Add python.exe to PATH" 체크)
-- 데모에 필요한 모델 8개는 저장소의 `models/` 폴더에 들어 있다. `../DATASET/models`가 없으면 자동으로 이 폴더를 쓴다.
+- 데모에 필요한 모델 14개(2~6인용 6개 + 6인용 8개)는 저장소의 `models/` 폴더에 들어 있다. `../DATASET/models`가 없으면 자동으로 이 폴더를 쓴다.
 
 직접 실행(맥·리눅스 포함):
 
@@ -136,7 +136,7 @@ engine/
 app/main.py       FastAPI REST API                         ← D
 app/static/       화면 (빌드 없는 HTML/JS — React 이전 전 시연용)
 scripts/          simulate.py (RQ2 봇 대전), eval_rq1.py (RQ1 평가), train_*.py (모델 학습), 기타 분석
-models/           데모용 학습 모델 8개 (../DATASET/models가 없을 때 사용)
+models/           데모용 학습 모델 14개 (../DATASET/models가 없을 때 사용)
 results/          실험 결과 (docs/report_notes.md 숫자의 근거)
 ```
 
@@ -157,7 +157,7 @@ results/          실험 결과 (docs/report_notes.md 숫자의 근거)
 
 ## 8. 학습 데이터 (저장소 밖)
 
-데모용 모델 8개(약 68MB)는 저장소 `models/`에 들어 있다(1절). 아래 학습 데이터·나머지 모델은 올리지 않았다.
+데모용 모델 14개(약 140MB)는 저장소 `models/`에 들어 있다(1절). 아래 학습 데이터·나머지 모델은 올리지 않았다.
 
 데이터는 크기 때문에 Git에 올리지 않는다. 팀 공유 드라이브에서 받아 저장소 옆 `../DATASET/processed/`에 둔다.
 - 칸 뜻과 만드는 방법: `docs/data_format.md`
