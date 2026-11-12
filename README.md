@@ -10,12 +10,19 @@
 
 ## 1. 실행
 
+**Windows 팀원: `run.bat` 더블클릭이면 끝.** 처음 한 번은 가상환경(`.venv`)을 만들고 라이브러리를 설치하느라 몇 분 걸리고(torch 포함), 그다음부터는 바로 서버가 켜지고 브라우저에 http://localhost:8000 이 열린다. 검은 창을 닫으면 데모가 꺼진다.
+- 미리 필요한 것: Python 3.11~3.12 ([python.org](https://www.python.org), 설치 화면에서 "Add python.exe to PATH" 체크)
+- 데모에 필요한 모델 8개는 저장소의 `models/` 폴더에 들어 있다. `../DATASET/models`가 없으면 자동으로 이 폴더를 쓴다.
+
+직접 실행(맥·리눅스 포함):
+
 ```bash
-pip install -r requirements.txt
-uvicorn app.main:app --reload          # → http://localhost:8000
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt      # Windows: .venv\Scripts\pip
+.venv/bin/python -m uvicorn app.main:app --port 8000   # → http://localhost:8000
 ```
 
-Python 3.10+ / 외부 서비스 불필요 (LLM 설명은 선택).
+외부 서비스 불필요 (LLM 설명은 선택).
 
 LLM 설명을 쓰려면 OpenAI 호환 API 환경변수를 지정하고 설정에서 `생성기 = llm` 으로 바꾼다.
 
@@ -145,18 +152,7 @@ scripts/          simulate.py (RQ2), analyze_logs.py, build_preflop_table.py
 
 ## 8. 학습 데이터 (저장소 밖)
 
-### 데모에 필요한 모델 파일 8개 (약 68MB)
-
-모델은 Git에 넣지 않고 이 저장소의 **Releases → `models-v1`** 에 올려 두었다. 저장소 폴더 **옆**에 `DATASET/models/` 폴더를 만들고 받는다.
-
-```bash
-mkdir -p ../DATASET/models
-gh release download models-v1 --dir ../DATASET/models
-```
-
-(gh가 없으면 GitHub 저장소 페이지 → Releases → `models-v1` 에서 파일 8개를 직접 받아 같은 폴더에 넣는다.)
-폴더 모양: `상위폴더/poker-xai-lab/`(이 저장소) 와 `상위폴더/DATASET/models/`(모델 8개).
-
+데모용 모델 8개(약 68MB)는 저장소 `models/`에 들어 있다(1절). 아래 학습 데이터·나머지 모델은 올리지 않았다.
 
 데이터는 크기 때문에 Git에 올리지 않는다. 팀 공유 드라이브에서 받아 저장소 옆 `../DATASET/processed/`에 둔다.
 - 칸 뜻과 만드는 방법: `docs/data_format.md`

@@ -15,7 +15,10 @@
 - 추가: README 8절에 데모용 모델 파일 8개 받는 방법(Releases `models-v1`)
 - 변경: `.gitignore`에서 `results/`를 빼서 실험 결과도 올림(보고서 숫자 근거, 35MB). `logs/`(데모 기록)·캐시는 계속 제외. `__pycache__` 폴더 삭제
 - 확인: 커밋 파일 목록에 logs·캐시 없음, 가장 큰 파일 약 1MB
-- 남은 일 / 주의: 학습용 원본 데이터(`DATASET/processed` 등, 80GB)는 올리지 않음. 모델을 다시 학습하면 Release 파일도 바꿔야 함
+- 확인(후속): DATASET 없는 새 폴더에 clone → `model_dir`가 저장소 `models/`로 감, 테스트 15개 통과, 서버 띄워 페이지 200·핸드 시작·분석 응답 확인. 새 `.venv` 설치(pip)도 성공했으나 내 PC는 스마트 앱 컨트롤이 새로 받은 torch DLL을 막아 그 환경으로는 실행 못 함(팀원 PC 문제 아님)
+- 추가(후속, 다른 PC에서 바로 실행): `models/`에 데모용 모델 8개(68MB) 동봉, `run.bat`(처음엔 `.venv` 만들고 설치 → 서버 실행·브라우저 열기), `.gitattributes`(모델 파일 줄바꿈 변환 금지, bat는 CRLF)
+- 변경(후속): `engine/learned_models.py` `model_dir` — 설정 폴더(`../DATASET/models`)가 없으면 저장소 `models/`를 씀. 내 PC는 DATASET이 있어 그대로. README 1절 실행 방법, 8절 모델 안내를 `models/` 기준으로
+- 남은 일 / 주의: 학습용 원본 데이터(`DATASET/processed` 등, 80GB)는 올리지 않음. 모델을 다시 학습하면 `models/`의 파일도 바꿔서 올려야 함. 팀원 PC에서는 `analysis.model_set=2to6`·학습 스크립트는 안 됨(모델·데이터 없음). Releases `models-v1`은 이제 안 써도 됨
 
 ## 2026-11-12 · 장승우 · 상대 성향을 최근 판 위주로 세기 (`analysis.stats_decay`, 기본 1.0=끔) → 효과 없음
 - 추가: `engine/config.py` `analysis.stats_decay`(0.9~1.0, 기본 1.0), `config/default.yaml`에 1.0. `engine/learned_models.py` `SeatStats(decay)` — 감쇠한 셈 `rec`를 따로 두고 `profile`이 비율 칸에 사용(본 판 수 칸은 전체). `tests/test_scenarios.py` `test_seat_stats_decay`. `docs/report_notes.md` 5B.49
