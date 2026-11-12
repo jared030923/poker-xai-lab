@@ -17,7 +17,7 @@
 - 확인: 커밋 파일 목록에 logs·캐시 없음, 가장 큰 파일 약 1MB
 - 확인(후속): DATASET 없는 새 폴더에 clone → `model_dir`가 저장소 `models/`로 감, 테스트 15개 통과, 서버 띄워 페이지 200·핸드 시작·분석 응답 확인. 새 `.venv` 설치(pip)도 성공했으나 내 PC는 스마트 앱 컨트롤이 새로 받은 torch DLL을 막아 그 환경으로는 실행 못 함(팀원 PC 문제 아님)
 - 추가(후속, 다른 PC에서 바로 실행): `models/`에 데모용 모델 8개(68MB) 동봉, `run.bat`(처음엔 `.venv` 만들고 설치 → 서버 실행·브라우저 열기), `.gitattributes`(모델 파일 줄바꿈 변환 금지, bat는 CRLF)
-- 변경(후속): README 6줄 `①~⑤`·`RQ1~RQ4`의 물결표 두 개가 GitHub에서 취소선이 되어 `\~`로 바꿈. `engine/learned_models.py` `model_dir` — 설정 폴더(`../DATASET/models`)가 없으면 저장소 `models/`를 씀. 내 PC는 DATASET이 있어 그대로. README 1절 실행 방법, 8절 모델 안내를 `models/` 기준으로
+- 변경(후속): README 6줄 `①~⑤`·`RQ1~RQ4`의 물결표 두 개가 GitHub에서 취소선이 되어 `\~`로 바꿈. 소개 문단('모델 자리는 휴리스틱')·6절 폴더 설명·7절 EV 설명을 현재 상태(학습 모델 기본, 플롭 이후 롤아웃, learned_models·rollout·fasteval·models·results)에 맞게 고침. `engine/learned_models.py` `model_dir` — 설정 폴더(`../DATASET/models`)가 없으면 저장소 `models/`를 씀. 내 PC는 DATASET이 있어 그대로. README 1절 실행 방법, 8절 모델 안내를 `models/` 기준으로
 - 남은 일 / 주의: 학습용 원본 데이터(`DATASET/processed` 등, 80GB)는 올리지 않음. 모델을 다시 학습하면 `models/`의 파일도 바꿔서 올려야 함. 팀원 PC에서는 `analysis.model_set=2to6`·학습 스크립트는 안 됨(모델·데이터 없음). Releases `models-v1`은 이제 안 써도 됨
 
 ## 2026-11-12 · 장승우 · 상대 성향을 최근 판 위주로 세기 (`analysis.stats_decay`, 기본 1.0=끔) → 효과 없음

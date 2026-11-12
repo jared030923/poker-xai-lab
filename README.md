@@ -4,7 +4,7 @@
 > 6인 노리밋 텍사스 홀덤을 *실험실*로 사용한다. 칩·결제·순위·보상 연출이 없고, 모든 금액은 **BB 단위 수치**로만 표시된다.
 
 계획서의 분석 파이프라인 ①\~⑤와 RQ1\~RQ4 실험 변수를 **모두 화면/설정에서 조정**할 수 있게 만든 최소 구성이다.
-모델 자리는 휴리스틱으로 채워 두었고, 학습 모델이 준비되면 **같은 인터페이스로 교체**하면 된다(아래 "교체 지점").
+범위 추정·폴드 확률·봇은 프로 핸드로 **학습한 모델이 기본값**이고(`engine/learned_models.py`), 설정에서 `rule`로 바꾸면 처음 데모의 규칙 모델로 돌아간다(아래 6·7절).
 
 ---
 
@@ -114,25 +114,30 @@ python scripts/simulate.py --hands 300 --policies engine,potodds \
 
 ---
 
-## 6. 프로젝트 구조와 교체 지점
+## 6. 프로젝트 구조
 
 ```
 engine/
   cards.py        카드·7장 판정기          ← PokerKit으로 교체 가능 (evaluate 시그니처 유지)
   game.py         6인 NLHE 규칙·사이드팟·쇼다운
   strength.py     패 강도·족보 분류(계획서 4.1(5))·169 유형
-  behavior.py     공개 정보 → 행동 우도 (범위 모델·폴드 모델이 공유)
-  range_model.py  ① 범위 추정   RangeModel.estimate()     ← A: 학습 모델
+  behavior.py     공개 정보 → 행동 우도 (규칙 범위·폴드 모델이 공유)
+  range_model.py  ① 범위 추정 규칙 모델 (range_model: rule)
+  learned_models.py ①③ 학습 모델: 범위 MLP·폴드 LightGBM·학습 봇·좌석 성향(SeatStats) — 기본값
   equity.py       ② 승률 / 실제 패 기준 승률
-  ev_engine.py    ③ FoldModel.respond(), analyze()        ← B: 폴드 확률 모델·롤아웃
-  bots.py         봇 정책 BotPolicy.act()                  ← B: Pluribus 모방 봇 (TorchBotPolicy)
+  ev_engine.py    ③ 행동별 EV 계산 analyze()
+  rollout.py      ③ 플롭 이후 롤아웃 (학습 봇이 남은 판을 대신 쳐 봄)
+  fasteval.py     빠른 7장 판정 (롤아웃·시뮬레이션용)
+  bots.py         규칙 봇 (bots.policy: rule). 학습 봇은 learned_models.py
   explain.py      ④ 프롬프트·생성·의견 분리                ← C
   verify.py       ⑤ 규칙 기반 검증                         ← C
   session.py      시연 세션·톱업·사후 검증·로그
   config.py       실험 설정 스키마
 app/main.py       FastAPI REST API                         ← D
 app/static/       화면 (빌드 없는 HTML/JS — React 이전 전 시연용)
-scripts/          simulate.py (RQ2), analyze_logs.py, build_preflop_table.py
+scripts/          simulate.py (RQ2 봇 대전), eval_rq1.py (RQ1 평가), train_*.py (모델 학습), 기타 분석
+models/           데모용 학습 모델 8개 (../DATASET/models가 없을 때 사용)
+results/          실험 결과 (docs/report_notes.md 숫자의 근거)
 ```
 
 ### 주요 API
@@ -145,7 +150,7 @@ scripts/          simulate.py (RQ2), analyze_logs.py, build_preflop_table.py
 ## 7. 데모의 단순화 (연구 단계에서 대체할 부분)
 
 - **범위 추정·폴드 확률**: 기본값은 학습 모델(`analysis.range_model`·`fold_model: learned`, `engine/learned_models.py`). `rule`로 바꾸면 처음 데모의 '패 강도 백분위 × 행동 우도' 베이즈 갱신 규칙 모델을 쓴다.
-- **EV**: 현재 스트리트의 상대 반응(폴드/콜/레이즈)과 응답 범위 재추정까지 반영하고, 이후 스트리트 롤아웃은 `승률 × 팟 × 실현 계수`로 근사. 따라서 프리플롭 큰 베팅(쇼브)의 EV가 과대평가될 수 있다 — 계획서 4.1(3)의 롤아웃으로 대체 예정.
+- **EV**: 현재 스트리트의 상대 반응(폴드/콜/레이즈)과 응답 범위 재추정까지 반영한다. 플롭 이후에는 학습 봇이 남은 판을 50번 대신 쳐 보는 **롤아웃**(`analysis.rollout_n`)으로 EV를 잰다. 프리플롭은 아직 `승률 × 팟 × 실현 계수` 근사라 큰 베팅(쇼브)의 EV가 과대평가될 수 있다.
 - **봇**: 기본값(`bots.policy: rule`)은 자기 패 강도 기반 규칙 봇이다. 엔진의 행동 모델과 기준값이 일부 비슷하므로 이 봇 상대 수치는 점검용이다. RQ2 결과는 `bots.policy=learned`(Pluribus 프로 흉내 봇 + 좌석 성향)로 낸다(`docs/report_notes.md` 5B.17~5B.23).
 - **LLM 자체 판단**: 기본값은 '승률 vs 팟오즈' 기준선을 대용으로 쓴다. 실제 RQ4 실험은 `opinion_source=llm` 으로 진행.
 - 단일 사용자·메모리 세션 (DB·Docker·모니터링은 본 시스템 단계에서 추가).
