@@ -11,6 +11,25 @@
 - 남은 일 / 주의: 다음 사람이 알아야 할 것
 ```
 
+## 2026-11-12 · 장승우 · 2~6인 판으로 범위·폴드 모델 재학습 (`analysis.model_set: 2to6`, 기본값은 6max 그대로)
+- 추가: 2~6인 데이터 `../DATASET/processed26`(13,703,301판, 결정 106,042,305개). 새 모델(`../DATASET/models`, 6인 파일은 그대로): `range26_mlp_p`, `range26_mlp_ph`, `range26_mlp_p_fteq_cal{,_s1,_s2}`, `range26_mlp_ph_fteq_cal`, `fold_lgbm_player26_final.txt`, `fold_pluribus_calib26.json`, 보고서 `fold_player_report26_final.json`, `seats26_eval_report.json`. `scripts/eval_seats.py`(인원별 6인 모델 vs 2~6인 모델). `engine/config.py` `analysis.model_set`(6max | 2to6, 기본 6max). `docs/report_notes.md` 5B.51
+- 변경:
+  - `scripts/build_dataset.py`: 2~6인 판을 남기고(7석 이상 테이블, 2석 전용 테이블 제외), 포지션 이름을 인원에 맞게 붙이고, `n_seats` 칸을 넣고, 파일 목록을 조각으로 나눠 돌릴 수 있게 했다.
+  - `scripts/features.py`: 6인을 가정하던 곳에 인원을 받게 했다(`positions`·`order`).
+  - `build_tables.py`, `build_fold_player.py`, `build_range_player.py`, `train_range.py`, `calib_range.py`, `train_fold_player.py`, `calib_fold_pluribus.py`: `n_seats` 칸이 있으면 특징에 넣고, 모델 이름에 26을 붙인다.
+  - `train_range.py`: 6인 데이터에서 복사한 handhq_val npz에 processed26에 없는 판(7석 이상 테이블)이 있어 그 줄은 빼고 채점한다(`subset_rows`).
+  - `train_fold_player.py`: 메모리를 아끼려고 조각으로 읽으며 거르게 했다. 모델 저장은 `save_model` 대신 문자열로 쓴다(한글 경로에서 저장 실패로 6.5시간 학습을 잃은 적 있음).
+  - `engine/learned_models.py`: `MODEL_SETS`. 2to6이면 그 인원의 포지션 이름과 `n_seats`를 넣는다. 헤즈업 `BTN/SB` → `BTN`.
+  - `docs/data_format.md`: 2~6인 데이터 설명을 추가했다.
+- 확인: 인원별 test(6인 모델 → 2~6인 모델). 범위 169 유형 log-loss: 3인 4.786 → 4.555, 4인 4.590 → 4.436, 5인 4.460 → 4.373, 6인 4.356 → 4.304. 폴드 log-loss: 3인 0.660 → 0.610, 4인 0.604 → 0.576, 5인 0.564 → 0.550, 6인 0.5305 → 0.5296(AUC 0.7383 → 0.7391). 6인도 나빠지지 않음. Pluribus 보정 세트 p λ30 MSE 감소 8.2%(6인 8.1%). 엔진에서 `model_set: 2to6`이면 2~6인 모두 학습 모델이 불림(입력 60/74/32칸), `6max`는 예전과 같음. 테스트 16개 통과
+- 남은 일 / 주의:
+  - 기본값은 `6max`. 바꾸려면 `config/default.yaml` `analysis.model_set: 2to6`. 저장소 `models/`(팀원용 동봉 모델)에는 26 파일이 없으니, 바꾸면 그쪽에도 추가해야 함.
+  - 폴드는 메모리 때문에 train 3,000만 줄 표본으로 학습했다.
+  - `LearnedBot`(시뮬레이션 봇)은 아직 6인 기준이다.
+  - range_eval npz(Pluribus·handhq_val)는 6인 판뿐이다.
+  - RQ1·RQ2 본 수치는 6인 모델 기준이다.
+  - `train_bot.py`, `train_fold.py`, `train_range.py`의 LightGBM `save_model`도 한글 경로에서 실패할 수 있다.
+
 ## 2026-11-12 · 장승우 · 깊은 프리플롭 올인 막기 (`preflop_allin_max_bb`=40, 채택)
 - 추가: `engine/config.py` `analysis.rollout_preflop`(기본 끔), `analysis.preflop_allin_max_bb`(기본 0=끔). `config/default.yaml`에 40. `tests/test_scenarios.py` `test_no_deep_preflop_shove_when_capped`. `docs/report_notes.md` 5B.50
 - 변경: `engine/ev_engine.py` `_apply_rollout` — `rollout_preflop`이면 프리플롭에도 롤아웃. `candidate_sizes` — 프리플롭 유효 스택이 40BB보다 깊고 4벳 전이면 올인 후보를 뺌. 이유: 데모에서 SB AA가 HJ 오픈에 3벳 대신 100BB 올인을 골랐음(한 번 행동 공식이 콜 받은 뒤 버는 몫을 빼서 강한 패를 올인 쪽으로 치우치게 함)

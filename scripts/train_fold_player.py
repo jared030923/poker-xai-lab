@@ -73,7 +73,8 @@ def main():
               callbacks=[lgb.early_stopping(50, verbose=False)])
         preds[name], models[name] = g.predict_proba(ev[cols])[:, 1], g
         print(f"{name} {time.time() - t:.0f}s trees {g.best_iteration_}", flush=True)
-    models["player"].booster_.save_model(str(out / f"fold_lgbm_player{tag}.txt"))
+    # save_model은 실행 환경에 따라 한글 경로에 못 씀(6.5시간 학습을 잃은 적 있음) → 문자열로 받아 파이썬이 씀
+    (out / f"fold_lgbm_player{tag}.txt").write_text(models["player"].booster_.model_to_string(), encoding="utf-8")
 
     seen = np.expm1(ev["p_hands"].to_numpy()).round()
     groups = {"all": np.ones(len(ev), bool), "new_player": ev["new_player"].to_numpy() == 1,
