@@ -501,6 +501,7 @@ def client_from_args(args: argparse.Namespace, default_cache_dir: Path) -> LLMCl
         extra_body=extra_body or None,
         fail_fast=fail_fast,
         cache_path=cache,
+        max_retries=int(prof.get("max_retries", 4)),
         rpm=rpm,
     )
 

@@ -13,18 +13,19 @@
 
 ## 2026-12-03 · 장승우 · LLM 평가 클라이언트·프로필·검증기 오차 분리·RQ3 McNemar·보안 보완 (PR #2)
 - 추가:
-  - `config/llm_profiles.yaml`: `gpt6_luna`(`max_completion_tokens`, `temperature: null`, `reasoning_effort: none`), `qwen35_ollama`(`qwen3.5:9b`, `think: false`), `qwen35_openrouter` 프로필 추가.
+  - `config/llm_profiles.yaml`: `gpt6_luna`(`max_completion_tokens`, `temperature: null`, `reasoning_effort: none`), `qwen35_ollama`(`qwen3.5:9b`, `reasoning_effort: none`, `max_retries: 1`), `qwen35_openrouter` 프로필 추가.
 - 변경:
-  - `engine/llm_client.py`: `extra_body`·`max_tokens_param`·`temperature=None` 지원, `base_url + body` 전체 기준 `request_cache_key`, `<think>` 제거(`strip_think_blocks`) 및 빈 `content` 비캐시 오류 처리, `response_model`/`system_fingerprint`/`provider`/`reasoning_tokens`/`cost_usd` 기록, HTTP 4xx·연속 실패 시 `FailFastError` 조기 중단.
+  - `engine/llm_client.py`: `extra_body`·`max_tokens_param`·`temperature=None`·프로필 `max_retries` 지원, `base_url + body` 전체 기준 `request_cache_key`, `<think>` 제거(`strip_think_blocks`) 및 빈 `content` 비캐시 오류 처리, `response_model`/`system_fingerprint`/`provider`/`reasoning_tokens`/`cost_usd` 기록, HTTP 4xx·연속 실패 시 `FailFastError` 조기 중단.
   - `engine/verify.py`, `engine/config.py`, `config/default.yaml`, `app/static/app.js`: `number_tolerance_pp=0.5`(%p)와 `number_tolerance_bb=0.1`(BB) 분리 및 채점 전 `<think>` 제거 이중 방어.
   - `engine/explain.py`: 데모 `call_llm()`을 `LLMClient`로 단일화하고 `generate()`가 `FailFastError`를 전파하며 `tol_bb`를 전달하도록 수정.
   - `scripts/eval_rq3.py`, `eval_rq4.py`, `eval_rq1_llm.py`, `eval_rq2_llm.py`: `FailFastError` 전파, RQ3 조건 쌍 간 짝지은 McNemar + Bonferroni 검정(`paired_tests`) 및 사람 채점 CSV 가이드 열(`grading_guide`) 추가.
   - `app/main.py`, `docker-compose.yml`, `.env.example`: `PUT /api/config`에서 `analysis.model_dir` 고정, Prometheus/Grafana 포트 `127.0.0.1` 제한, 기본 비밀번호 변경 경고 추가.
   - `tests/test_scenarios.py` & `README.md`: 신규 회귀 테스트 6건 추가(총 32개) 및 `--profile` 실행 안내 갱신.
 - 확인:
-  - `python tests/test_scenarios.py`, `python -c "import app.main"`, `python -m compileall -q app engine scripts` 통과 후 `fix/llm-eval-prep` PR 생성.
+  - `python tests/test_scenarios.py` (32/32), `python -c "import app.main"`, `python -m compileall -q app engine scripts` 통과 후 `fix/llm-eval-prep` PR 생성.
+  - 로컬 Ollama `qwen3.5:9b` 1건 실호출 확인 (`reasoning_effort: none` 적용으로 `reasoning_tokens=0`, 6개 조건+반사실 전부 통과, CPU 평균 35.4초/호출).
 - 남은 일 / 주의:
-  - 머지 후 실제 `gpt6_luna` API 모델 ID·파라미터 호환 및 로컬 `qwen3.5:9b` `think: false` 동작을 5건 파일럿(`--limit 5`)으로 확인 필요.
+  - `gpt6_luna` 실제 API 모델 ID·파라미터 호환 및 `qwen3.5:9b` 포스트플롭/RQ4 추가 파일럿 확인 필요.
 
 ## 2026-12-03 · 장승우 · PR #1 인프라 머지 후 로컬 호환·보안·CI 보완 및 평가 파이프라인 통합 반영
 - 추가:

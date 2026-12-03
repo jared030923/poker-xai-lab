@@ -20,8 +20,9 @@ qwen35_ollama:
   max_tokens: 512
   timeout: 120.0
   workers: 1
+  max_retries: 1
   extra_body:
-    think: false               # Ollama Qwen3.5 생각 모드 비활성화
+    reasoning_effort: none     # Ollama OpenAI 호환(/v1) Qwen3.5 생각 모드 비활성화
 
 qwen35_openrouter:
   base_url: https://openrouter.ai/api/v1
