@@ -22,9 +22,16 @@ python -m venv .venv
 .venv/bin/python -m uvicorn app.main:app --port 8000   # → http://localhost:8000
 ```
 
+Docker Compose 실행 (웹 서비스 + PostgreSQL DB + Nginx + Prometheus + Grafana 통합):
+
+```bash
+cp .env.example .env                           # 필요 시 DB/Grafana 비밀번호·LLM 키 수정
+docker compose up -d --build                   # 서비스: http://localhost · Prometheus: http://127.0.0.1:9090 · Grafana: http://127.0.0.1:3000
+```
+
 외부 서비스 불필요 (LLM 설명은 선택).
 
-LLM 설명을 쓰려면 OpenAI 호환 API 환경변수를 지정하고 설정에서 `생성기 = llm` 으로 바꾼다.
+LLM 설명을 쓰려면 OpenAI 호환 API 환경변수(`LLM_PROFILE` 또는 `LLM_BASE_URL`·`LLM_API_KEY`·`LLM_MODEL`)를 지정하고 설정에서 `생성기 = llm` 으로 바꾼다.
 
 ```bash
 export LLM_BASE_URL=https://api.openai.com/v1     # Ollama: http://localhost:11434/v1, vLLM 등 가능
@@ -73,7 +80,7 @@ API가 실패하거나 제한 시간(기본 5초)을 넘으면 계산값으로 �
 | | `info_level` | RQ3 정보량 0(상황+결론만) / 1(+EV) / 2(+승률·팟오즈·폴드확률) / 3(+상대 범위 요약) |
 | | `separate_opinion` | RQ4 엔진 설명과 LLM 의견 분리 여부 |
 | | `opinion_source` | LLM 자체 판단: `potodds`(기준선 대용) / `llm`(별도 질의) / `none` |
-| | `llm_timeout_s`, `max_retries`, `number_tolerance_pp` | 지연 시 대체, 검증 실패 시 재생성, 수치 허용 오차 |
+| | `llm_timeout_s`, `max_retries`, `number_tolerance_pp`, `number_tolerance_bb` | 지연 시 대체, 검증 실패 시 재생성, %p·BB 분리 허용 오차(기본 0.5%p / 0.1BB) |
 | mode | `play_mode`, `show_range/equity/ev/explanation` | 실시간/사후 검증, 표시 항목 |
 | log | `enabled`, `dir` | JSONL 로그 |
 

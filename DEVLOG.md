@@ -24,8 +24,9 @@
 - 확인:
   - `python tests/test_scenarios.py` (32/32), `python -c "import app.main"`, `python -m compileall -q app engine scripts` 통과 후 `fix/llm-eval-prep` PR 생성.
   - 로컬 Ollama `qwen3.5:9b` 1건 실호출 확인 (`reasoning_effort: none` 적용으로 `reasoning_tokens=0`, 6개 조건+반사실 전부 통과, CPU 평균 35.4초/호출).
+  - OpenAI `gpt-6-luna` 5건 실호출 확인 (`--profile gpt6_luna`, 총 18.4초, 평균 2.93초, `reasoning_tokens=0`, 6개 조건+반사실 35/35 전부 통과).
 - 남은 일 / 주의:
-  - `gpt6_luna` 실제 API 모델 ID·파라미터 호환 및 `qwen3.5:9b` 포스트플롭/RQ4 추가 파일럿 확인 필요.
+  - PR #2 머지 후 본 실험(RQ3·RQ4·RQ1-LLM·RQ2-LLM) 및 RQ3 100건 수동 채점 실행.
 
 ## 2026-12-03 · 장승우 · PR #1 인프라 머지 후 로컬 호환·보안·CI 보완 및 평가 파이프라인 통합 반영
 - 추가:
