@@ -72,7 +72,8 @@ class ExplainCfg(BaseModel):
     opinion_source: Literal["potodds", "llm", "none"] = "potodds"  # LLM 자체 판단의 출처
     llm_timeout_s: float = 5.0
     max_retries: int = Field(2, ge=0, le=5)
-    number_tolerance_pp: float = 1.0    # 검증 시 수치 허용 오차(%p 또는 BB)
+    number_tolerance_pp: float = 0.5    # 검증 시 % 수치 허용 오차(%p)
+    number_tolerance_bb: float = 0.1    # 검증 시 BB 수치 허용 오차(BB)
 
 
 class ModeCfg(BaseModel):

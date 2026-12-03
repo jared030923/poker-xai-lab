@@ -75,6 +75,8 @@ def get_config():
 @app.put("/api/config")
 def put_config(cfg: ExperimentConfig, restart: bool = True):
     """설정 변경. restart=true면 새 세션(스택·기록 초기화), false면 다음 결정부터 반영."""
+    # 보안: 외부 API 요청으로 모델 로딩 디렉터리(torch.load 경로)를 바꿀 수 없게 고정한다.
+    cfg.analysis.model_dir = STATE["cfg"].analysis.model_dir
     STATE["cfg"] = cfg
     if restart or STATE["session"] is None:
         STATE["session"] = Session(cfg)

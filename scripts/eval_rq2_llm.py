@@ -29,7 +29,7 @@ from engine.config import ROOT, apply_overrides, load_config  # noqa: E402
 from engine.ev_engine import analyze, candidate_sizes  # noqa: E402
 from engine.game import BB, STREET_KO, Hand, Player, to_bb  # noqa: E402
 from engine.learned_models import make_bots, make_range_model  # noqa: E402
-from engine.llm_client import add_llm_args, client_from_args, safe_model_tag  # noqa: E402
+from engine.llm_client import FailFastError, add_llm_args, client_from_args, safe_model_tag  # noqa: E402
 from engine.verify import _kind  # noqa: E402
 
 
@@ -157,6 +157,8 @@ def main():
                             chosen, ok = _parse_llm_choice(raw, opts)
                             if not ok:
                                 fallback_n += 1
+                        except FailFastError:
+                            raise
                         except Exception:
                             chosen = next((o for o in opts if o["kind"] in ("check", "fold")), opts[0])
                             api_err_n += 1

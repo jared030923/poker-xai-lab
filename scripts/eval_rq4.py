@@ -32,7 +32,7 @@ from engine.ev_engine import ActionEV, _kind_of  # noqa: E402
 from engine.explain import build_facts, build_opinion_prompt, generate  # noqa: E402
 from engine.game import BB  # noqa: E402
 from engine.learned_models import LearnedBot, make_range_model, model_dir, seat_tilt  # noqa: E402
-from engine.llm_client import add_llm_args, client_from_args, run_batch, safe_model_tag  # noqa: E402
+from engine.llm_client import FailFastError, add_llm_args, client_from_args, run_batch, safe_model_tag  # noqa: E402
 from engine.rollout import rollout_evs  # noqa: E402
 from engine.verify import _kind, verify  # noqa: E402
 
@@ -227,6 +227,8 @@ def main():
         op_prompt = build_opinion_prompt(facts0, item.get("public_ctx"), item.get("legal_labels"))
         try:
             op_raw = llm_fn("짧게 답하라.", op_prompt, timeout).strip()
+        except FailFastError:
+            raise
         except Exception as e:
             return {"id": item["id"], "street": item["street"], "api_error": str(e), "cls": {"valid": False}}
         cls = classify_pair(item["orig"]["engine_action"], item["adj"]["engine_action"], op_raw)

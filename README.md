@@ -101,24 +101,25 @@ python scripts/simulate.py --hands 300 --policies engine,potodds \
 
 ### 배치 LLM 실험 (RQ1~RQ4, `DATASET/` 없이 팀원 PC에서도 실행 가능)
 
-OpenAI 호환 API(상용 API, Gemini, Groq, 로컬 Ollama/vLLM 등)를 `--base-url`, `--model`, `--api-key`로 지정해 실행한다. 모든 호출은 `results/llm_cache/`에 캐시되어 중단 후 재실행 시 이어서 동작한다. 먼저 `--limit 30` 파일럿으로 출력 형식을 확인한 뒤 본 실험을 실행한다.
+OpenAI 호환 API(`config/llm_profiles.yaml` 프로필 또는 `--base-url`, `--model`, `--api-key`)로 지정해 실행한다. 모든 호출은 접속 주소와 요청 설정 전체 해시 기준으로 `results/llm_cache/`에 캐시되어 중단 후 재실행 시 이어서 동작한다. 먼저 `--limit 5`–`30` 파일럿으로 오류·응답 형식을 확인한 뒤 본 실험을 실행한다.
 
 ```bash
-# 예시: 로컬 Ollama (qwen2.5:7b) / Gemini·Groq는 해당 OpenAI 호환 --base-url 및 키 지정
+# 모델 프로필 예시: gpt6_luna (OPENAI_API_KEY 필요) / qwen35_ollama (로컬 ollama pull qwen3.5:9b)
 # 1) RQ3 설명 충실도 (results/eval_set_rq3.jsonl 1,000건) + 수동 채점표 100개 추출/집계
-python scripts/eval_rq3.py --base-url http://localhost:11434/v1 --model qwen2.5:7b --api-key ollama --tag qwen7b
-python scripts/eval_rq3.py --export-human results/rq3_human_eval_100.csv --input results/rq3_qwen7b.jsonl
+python scripts/eval_rq3.py --profile gpt6_luna --tag gpt6_luna
+python scripts/eval_rq3.py --profile qwen35_ollama --tag qwen35_9b
+python scripts/eval_rq3.py --export-human results/rq3_human_eval_100.csv --input results/rq3_qwen35_9b.jsonl
 python scripts/eval_rq3.py --score-human results/rq3_human_eval_100_filled.csv
 
 # 2) RQ4 판단 충돌 (results/eval_set_rq4_pairs.jsonl 1,200후보 쌍 → McNemar 검정 + 이견 EV 롤아웃)
-python scripts/eval_rq4.py --base-url http://localhost:11434/v1 --model qwen2.5:7b --api-key ollama --tag qwen7b
+python scripts/eval_rq4.py --profile qwen35_ollama --tag qwen35_9b
 
 # 3) RQ1 LLM 단독 기준선 (추론은 어느 PC에서나 가능, 최종 --score만 DATASET 보유 PC에서 실행)
-python scripts/eval_rq1_llm.py --infer --base-url http://localhost:11434/v1 --model qwen2.5:7b --api-key ollama --tag qwen7b
-python scripts/eval_rq1_llm.py --score --data ../DATASET/processed --preds results/rq1_llm_preds_qwen7b.jsonl
+python scripts/eval_rq1_llm.py --infer --profile qwen35_ollama --tag qwen35_9b
+python scripts/eval_rq1_llm.py --score --data ../DATASET/processed --preds results/rq1_llm_preds_qwen35_9b.jsonl
 
 # 4) RQ2 LLM 단독 기준선 (2,000핸드, simulate.py와 동일 시드 짝지은 비교)
-python scripts/eval_rq2_llm.py --hands 2000 --base-url http://localhost:11434/v1 --model qwen2.5:7b --api-key ollama --tag qwen7b
+python scripts/eval_rq2_llm.py --hands 2000 --profile qwen35_ollama --tag qwen35_9b
 ```
 (무료 API 분할 실행 시 `--start`, `--limit`, `--rpm` 옵션을 사용하고, `engine.llm_client.merge_caches`로 캐시를 합칠 수 있다.)
 

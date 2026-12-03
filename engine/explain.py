@@ -15,12 +15,12 @@ import json
 import os
 import re
 import time
-import urllib.request
 from typing import Callable
 
 from .cards import card_str
 from .ev_engine import KIND_KO
 from .game import STREET_KO
+from .llm_client import FailFastError, LLMClient, load_profile
 
 SEAT_NAMES = ["나", "봇 A", "봇 B", "봇 C", "봇 D", "봇 E"]
 AVG_FOLD_TO_BET_PCT = 54.5  # 학습 데이터(프로) 평균 플롭 이후 벳 받고 폴드 비율 = learned_models.NEW_PROFILE[4]
@@ -273,19 +273,31 @@ def template_explanation(facts: dict, cfg_explain, opinion_label: str | None, co
     return out
 
 
-def call_llm(system: str, user: str, timeout: float) -> str:
-    base = (os.environ.get("LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
-    key = os.environ.get("LLM_API_KEY", "")
-    model = os.environ.get("LLM_MODEL", "gpt-4o-mini")
-    body = json.dumps({"model": model, "temperature": 0.3,
-                       "messages": [{"role": "system", "content": system},
-                                    {"role": "user", "content": user}]}).encode()
-    req = urllib.request.Request(base + "/chat/completions", data=body,
-                                 headers={"Content-Type": "application/json",
-                                          "Authorization": f"Bearer {key}"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        data = json.loads(r.read())
-    return data["choices"][0]["message"]["content"]
+def call_llm(system: str, user: str, timeout: float, transport=None) -> str:
+    prof_name = (os.environ.get("LLM_PROFILE") or "").strip()
+    prof = load_profile(prof_name) if prof_name else {}
+    base = (os.environ.get("LLM_BASE_URL") or "").strip() or prof.get("base_url") or None
+    key = os.environ.get("LLM_API_KEY")
+    if key is None:
+        key_env = prof.get("api_key_env")
+        key = prof.get("api_key") or (os.environ.get(key_env, "") if key_env else "")
+    model = (os.environ.get("LLM_MODEL") or "").strip() or prof.get("model") or None
+    temp = prof.get("temperature", 0.3)
+    with LLMClient(
+        base_url=base,
+        api_key=str(key),
+        model=model,
+        timeout_s=float(timeout),
+        temperature=temp,
+        max_tokens=int(prof.get("max_tokens", 512)),
+        max_tokens_param=str(prof.get("max_tokens_param", "max_tokens")),
+        extra_body=prof.get("extra_body"),
+        fail_fast=0,
+        cache_path=None,
+        max_retries=0,
+        transport=transport,
+    ) as client:
+        return client.chat(system, user, timeout=timeout)
 
 
 def parse_sections(text: str) -> dict:
@@ -335,6 +347,8 @@ def generate(
         try:
             opinion_label = call_fn("짧게 답하라.", build_opinion_prompt(facts, public_ctx, legal_labels),
                                     cfg_explain.llm_timeout_s).strip()[:40]
+        except FailFastError:
+            raise
         except Exception as e:  # noqa
             log["error"] = f"opinion: {e}"
     conflict = bool(analysis.get("conflict")) if cfg_explain.opinion_source == "potodds" else None
@@ -347,12 +361,17 @@ def generate(
             t0 = time.time()
             try:
                 cand = call_fn(system, cur_user, cfg_explain.llm_timeout_s)
+            except FailFastError:
+                raise
             except Exception as e:  # 지연/실패 → 템플릿 대체 (계획서 예외처리)
                 log["error"] = f"{type(e).__name__}: {e}"
                 log["attempts"].append({"attempt": i, "ok": False, "latency_s": round(time.time() - t0, 2),
                                         "error": log["error"]})
                 break
-            v = verify_fn(cand, facts, analysis, cfg_explain.number_tolerance_pp)
+            v = verify_fn(
+                cand, facts, analysis, cfg_explain.number_tolerance_pp,
+                separate_opinion=cfg_explain.separate_opinion, tol_bb=cfg_explain.number_tolerance_bb,
+            )
             log["attempts"].append({"attempt": i, "ok": v["passed"], "latency_s": round(time.time() - t0, 2),
                                     "verify": v, "text": cand})
             if v["passed"]:
@@ -365,7 +384,10 @@ def generate(
         text = template_explanation(facts, cfg_explain, opinion_label, bool(conflict),
                                     opinion_key in (None, analysis["engine_action"]))
     sections = parse_sections(text)
-    verdict = verify_fn(text, facts, analysis, cfg_explain.number_tolerance_pp)
+    verdict = verify_fn(
+        text, facts, analysis, cfg_explain.number_tolerance_pp,
+        separate_opinion=cfg_explain.separate_opinion, tol_bb=cfg_explain.number_tolerance_bb,
+    )
     return {
         "source": source, "text": text, "sections": sections, "verify": verdict,
         "facts": facts, "prompt": {"system": system, "user": user},

@@ -445,40 +445,32 @@ def test_bot_metrics_helper():
 
 
 def test_call_llm_empty_base_url_uses_default():
-    """LLM_BASE_URL이 빈 문자열이어도 OpenAI 기본 URL로 폴백하는지 확인."""
+    """통합된 explain.call_llm도 LLM_BASE_URL=''일 때 OpenAI 기본 URL로 폴백하는지 확인."""
     import json
     import os
-    import urllib.request
+    import httpx
     from engine.explain import call_llm
 
     seen = {}
 
-    class _Resp:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            pass
-
-        def read(self):
-            return json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode()
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
 
     orig_env = os.environ.get("LLM_BASE_URL")
-    orig_open = urllib.request.urlopen
+    orig_prof = os.environ.get("LLM_PROFILE")
     try:
         os.environ["LLM_BASE_URL"] = ""
-        def fake_open(req, timeout=None):
-            seen["url"] = req.full_url
-            return _Resp()
-        urllib.request.urlopen = fake_open
-        assert call_llm("sys", "usr", 1.0) == "ok"
+        os.environ.pop("LLM_PROFILE", None)
+        assert call_llm("sys", "usr", 1.0, transport=httpx.MockTransport(handler)) == "ok"
         assert seen["url"] == "https://api.openai.com/v1/chat/completions", seen
     finally:
-        urllib.request.urlopen = orig_open
         if orig_env is None:
             os.environ.pop("LLM_BASE_URL", None)
         else:
             os.environ["LLM_BASE_URL"] = orig_env
+        if orig_prof is not None:
+            os.environ["LLM_PROFILE"] = orig_prof
 
 
 def test_session_log_disabled_skips_db():
@@ -500,6 +492,201 @@ def test_session_log_disabled_skips_db():
         assert called == [], called
     finally:
         sess_mod.save_event = orig_save
+
+
+def test_llm_client_profile_and_cache_key_isolation():
+    """gpt6_luna 프로필 파라미터 전송 및 base_url/extra_body 변경 시 캐시 키가 분리되는지 확인."""
+    import json
+    import tempfile
+    import httpx
+    from engine.llm_client import LLMClient, load_profile
+
+    prof = load_profile("gpt6_luna")
+    assert prof["max_tokens_param"] == "max_completion_tokens" and prof["temperature"] is None
+
+    sent_bodies = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent_bodies.append((str(request.url), json.loads(request.content.decode("utf-8"))))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "응답"}}]})
+
+    tr = httpx.MockTransport(handler)
+    with tempfile.TemporaryDirectory() as td:
+        cp = Path(td) / "cache.jsonl"
+        with LLMClient(
+            base_url=prof["base_url"], api_key="k", model=prof["model"],
+            temperature=prof["temperature"], max_tokens=prof["max_tokens"],
+            max_tokens_param=prof["max_tokens_param"], extra_body=prof["extra_body"],
+            cache_path=cp, transport=tr,
+        ) as c1:
+            assert c1.chat("sys", "usr") == "응답"
+            assert c1.chat("sys", "usr") == "응답"
+            assert c1.stats["calls"] == 1 and c1.stats["cache_hits"] == 1
+
+        body0 = sent_bodies[0][1]
+        assert "temperature" not in body0 and body0["max_completion_tokens"] == 512
+        assert body0["reasoning_effort"] == "none"
+
+        # reasoning_effort 변경 시 캐시 미스 → 새로 호출
+        with LLMClient(
+            base_url=prof["base_url"], api_key="k", model=prof["model"],
+            temperature=prof["temperature"], max_tokens=prof["max_tokens"],
+            max_tokens_param=prof["max_tokens_param"], extra_body={"reasoning_effort": "medium"},
+            cache_path=cp, transport=tr,
+        ) as c2:
+            assert c2.chat("sys", "usr") == "응답"
+            assert c2.stats["calls"] == 1 and c2.stats["cache_hits"] == 0
+        assert len(sent_bodies) == 2
+
+
+def test_llm_client_think_strip_empty_reject_and_metadata():
+    """<think> 제거, null/빈 응답 비캐시 오류, 재현성 메타데이터 기록을 확인."""
+    import json
+    import tempfile
+    import httpx
+    from engine.llm_client import LLMClient
+
+    seq = [
+        {"choices": [{"message": {"content": None}}]},
+        {
+            "model": "gpt-6-luna-20261201",
+            "system_fingerprint": "fp_abc",
+            "provider": "OpenAI",
+            "choices": [{"message": {"content": "<think>내부 계산 99.9%</think>\n결론: 콜"}}],
+            "usage": {
+                "prompt_tokens": 100,
+                "completion_tokens": 40,
+                "completion_tokens_details": {"reasoning_tokens": 12},
+                "cost": 0.00025,
+            },
+        },
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=seq.pop(0))
+
+    with tempfile.TemporaryDirectory() as td:
+        cp = Path(td) / "meta.jsonl"
+        with LLMClient(
+            base_url="https://api.openai.com/v1", api_key="k", model="gpt-6-luna",
+            max_retries=1, cache_path=cp, transport=httpx.MockTransport(handler),
+        ) as c:
+            meta = c.chat_meta("sys", "usr")
+            assert meta["text"] == "결론: 콜"
+            assert "내부 계산" in meta["thinking"]
+            assert meta["response_model"] == "gpt-6-luna-20261201"
+            assert meta["system_fingerprint"] == "fp_abc"
+            assert meta["provider"] == "OpenAI"
+            assert meta["reasoning_tokens"] == 12
+            assert meta["cost_usd"] == 0.00025
+            s = c.summary()
+            assert s["reasoning_tokens"] == 12 and s["cost_usd"] == 0.00025
+            assert s["response_models"] == ["gpt-6-luna-20261201"]
+
+        # <think>만 있고 본문이 비면 실패하고 캐시에 남지 않는다
+        cp2 = Path(td) / "empty.jsonl"
+        def only_think(req: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, json={"choices": [{"message": {"content": "<think>잘린 생각"}}]})
+
+        with LLMClient(
+            base_url="https://api.openai.com/v1", api_key="k", model="qwen3.5:9b",
+            max_retries=0, fail_fast=0, cache_path=cp2, transport=httpx.MockTransport(only_think),
+        ) as c_bad:
+            raised = False
+            try:
+                c_bad.chat("sys", "usr")
+            except ValueError:
+                raised = True
+            assert raised and (not cp2.exists() or cp2.read_text(encoding="utf-8").strip() == "")
+
+
+def test_llm_client_fail_fast_propagates_through_generate():
+    """HTTP 400 설정 오류는 generate()의 템플릿 대체로 숨겨지지 않고 FailFastError로 즉시 중단된다."""
+    import httpx
+    from engine.llm_client import FailFastError, LLMClient
+
+    h = setup(["Ah", "Kd"], {})
+    h.act(1, "raise", 250)
+    for s in (2, 3, 4, 5):
+        h.act(s, "fold")
+    res = analyze(h, 0, ExperimentConfig(), HeuristicRangeModel(), random.Random(2))
+
+    calls = 0
+
+    def bad_400(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(400, json={"error": {"message": "unsupported param"}})
+
+    with LLMClient(
+        base_url="https://api.openai.com/v1", api_key="k", model="gpt-6-luna",
+        max_retries=3, fail_fast=5, transport=httpx.MockTransport(bad_400),
+    ) as client:
+        ec = ExperimentConfig().explain.model_copy(update={"generator": "llm", "opinion_source": "none"})
+        raised = False
+        try:
+            generate(res, h.p(0).hole, h.board, ec, verify, llm_fn=client.chat)
+        except FailFastError:
+            raised = True
+        assert raised and calls == 1
+
+
+def test_verify_separate_bb_and_pct_tolerance_and_think_strip():
+    """%p=0.5, BB=0.1 분리 허용 오차와 <think> 내부 수치 무시를 확인."""
+    f = {
+        "engine_action": "콜 2.0BB", "engine_action_kind": "call", "engine_ev_bb": 2.48,
+        "equity_pct": 14.1, "pot_odds_pct": 12.0, "pot_bb": 10.0, "to_call_bb": 2.0,
+        "actions": [{"label": "콜 2.0BB", "ev_bb": 2.48}],
+    }
+    wrong = "결론: 콜\n근거 수치: EV +3.38BB, 승률 15.0%\n설명: 승률이 15.0%로 필요 승률 12.0%보다 높다."
+    v_bad = verify(wrong, f, {}, tol=0.5, tol_bb=0.1)
+    assert not v_bad["passed"] and "+3.38BB" in v_bad["unsupported"] and "15.0%" in v_bad["unsupported"], v_bad
+
+    with_think = "<think>대충 승률 99.9% EV +99.0BB 계산</think>\n결론: 콜\n근거 수치: EV +2.48BB, 승률 14.1%\n설명: 승률 14.1%가 필요 승률 12.0%보다 높다."
+    v_ok = verify(with_think, f, {}, tol=0.5, tol_bb=0.1)
+    assert v_ok["passed"] and "99.9%" not in v_ok["unsupported"], v_ok
+
+
+def test_rq3_mcnemar_paired_tests():
+    """eval_rq3의 조건 쌍 간 McNemar + Bonferroni 검정 산출 확인."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from eval_rq3 import paired_condition_tests
+
+    recs = []
+    for i in range(40):
+        st_ok = True
+        fr_ok = i < 20
+        recs.append({
+            "free": {"api_error": None, "verify": {"faithful": fr_ok, "has_fabrication": not fr_ok}},
+            "structured": {"api_error": None, "verify": {"faithful": st_ok, "has_fabrication": False}},
+            "separate": {"api_error": None, "verify": {"faithful": st_ok, "has_fabrication": False}},
+            "verify_regen": {"api_error": None, "verify": {"faithful": st_ok, "has_fabrication": False}},
+            "info0": {"api_error": None, "verify": {"faithful": fr_ok, "has_fabrication": not fr_ok}},
+            "info2": {"api_error": None, "verify": {"faithful": st_ok, "has_fabrication": False}},
+        })
+    res = paired_condition_tests(recs)
+    sf = res["structured_vs_free"]["faithful"]
+    assert sf["n"] == 40 and sf["b_10"] == 20 and sf["c_01"] == 0 and sf["p_exact"] < 0.001
+    assert sf["p_bonferroni"] >= sf["p_exact"]
+
+
+def test_put_config_locks_model_dir():
+    """PUT /api/config 요청이 model_dir을 외부 입력으로 덮어쓰지 못하게 고정하는지 확인."""
+    import app.main as main_mod
+
+    orig_cfg, orig_sess = main_mod.STATE["cfg"], main_mod.STATE["session"]
+    try:
+        expected_dir = orig_cfg.analysis.model_dir
+        bad_cfg = ExperimentConfig()
+        bad_cfg.analysis.model_dir = "/tmp/untrusted_models"
+        bad_cfg.analysis.range_model = "rule"
+        bad_cfg.analysis.fold_model = "rule"
+        bad_cfg.bots.policy = "rule"
+        bad_cfg.log.enabled = False
+        main_mod.put_config(bad_cfg, restart=True)
+        assert main_mod.STATE["cfg"].analysis.model_dir == expected_dir
+    finally:
+        main_mod.STATE["cfg"], main_mod.STATE["session"] = orig_cfg, orig_sess
 
 
 if __name__ == "__main__":
