@@ -20,6 +20,13 @@ from engine.range_model import grid_labels
 from engine.session import Session
 
 app = FastAPI(title="Poker XAI Lab", version="0.1.0")
+
+from app.db import init_db
+from prometheus_fastapi_instrumentator import Instrumentator
+
+init_db()
+Instrumentator().instrument(app).expose(app)
+
 STATIC = Path(__file__).parent / "static"
 
 STATE: dict = {"cfg": load_config(), "session": None}

@@ -19,6 +19,10 @@ from .explain import SEAT_NAMES, generate
 from .game import BB, STREET_KO, Hand, Player, to_bb
 from .learned_models import make_bots, make_range_model
 from .verify import verify
+try:
+    from app.db import save_event
+except Exception:
+    save_event = None
 
 HERO = 0
 
@@ -55,6 +59,8 @@ class Session:
         if self.log_path:
             with open(self.log_path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
+        if save_event is not None:
+            save_event(rec)
 
     # ------------------------------------------------------------------ 진행
     def start_hand(self) -> list[dict]:
