@@ -69,8 +69,8 @@ API가 실패하거나 제한 시간(기본 5초)을 넘으면 계산값으로 �
 | | `low_conf_raises`, `low_conf_stack_bb` | `추정 신뢰도 낮음` 기준 (드문 상황: 4벳 팟·깊은 스택) |
 | | `equity_realization` | 롤아웃 대신 쓰는 승률 실현 계수 |
 | explain | `generator` | `template` / `llm` |
-| | `prompt_style` | RQ3 프롬프트 4종: `basic`, `numbers_first`, `step_by_step`, `json` |
-| | `info_level` | RQ3 정보량 1(결론+EV) / 2(+승률·팟오즈·폴드확률) / 3(+상대 범위 요약) |
+| | `prompt_style` | RQ3 프롬프트: `free`(자유 설명), `basic`, `numbers_first`, `step_by_step`, `json` |
+| | `info_level` | RQ3 정보량 0(상황+결론만) / 1(+EV) / 2(+승률·팟오즈·폴드확률) / 3(+상대 범위 요약) |
 | | `separate_opinion` | RQ4 엔진 설명과 LLM 의견 분리 여부 |
 | | `opinion_source` | LLM 자체 판단: `potodds`(기준선 대용) / `llm`(별도 질의) / `none` |
 | | `llm_timeout_s`, `max_retries`, `number_tolerance_pp` | 지연 시 대체, 검증 실패 시 재생성, 수치 허용 오차 |
@@ -98,6 +98,29 @@ python scripts/simulate.py --hands 300 --policies engine,potodds \
 
 **RQ4 판단 충돌** — 분석 탭의 `판단 충돌` 표시는 엔진 결론과 'LLM 자체 판단'이 다를 때 뜬다.
 `의견 분리` 켬/끔으로 다시 생성해 결론 일치·수치 일치를 비교하고, 로그의 `opinion.conflict` 로 조건별 통과율을 집계한다.
+
+### 배치 LLM 실험 (RQ1~RQ4, `DATASET/` 없이 팀원 PC에서도 실행 가능)
+
+OpenAI 호환 API(상용 API, Gemini, Groq, 로컬 Ollama/vLLM 등)를 `--base-url`, `--model`, `--api-key`로 지정해 실행한다. 모든 호출은 `results/llm_cache/`에 캐시되어 중단 후 재실행 시 이어서 동작한다. 먼저 `--limit 30` 파일럿으로 출력 형식을 확인한 뒤 본 실험을 실행한다.
+
+```bash
+# 예시: 로컬 Ollama (qwen2.5:7b) / Gemini·Groq는 해당 OpenAI 호환 --base-url 및 키 지정
+# 1) RQ3 설명 충실도 (results/eval_set_rq3.jsonl 1,000건) + 수동 채점표 100개 추출/집계
+python scripts/eval_rq3.py --base-url http://localhost:11434/v1 --model qwen2.5:7b --api-key ollama --tag qwen7b
+python scripts/eval_rq3.py --export-human results/rq3_human_eval_100.csv --input results/rq3_qwen7b.jsonl
+python scripts/eval_rq3.py --score-human results/rq3_human_eval_100_filled.csv
+
+# 2) RQ4 판단 충돌 (results/eval_set_rq4_pairs.jsonl 1,200후보 쌍 → McNemar 검정 + 이견 EV 롤아웃)
+python scripts/eval_rq4.py --base-url http://localhost:11434/v1 --model qwen2.5:7b --api-key ollama --tag qwen7b
+
+# 3) RQ1 LLM 단독 기준선 (추론은 어느 PC에서나 가능, 최종 --score만 DATASET 보유 PC에서 실행)
+python scripts/eval_rq1_llm.py --infer --base-url http://localhost:11434/v1 --model qwen2.5:7b --api-key ollama --tag qwen7b
+python scripts/eval_rq1_llm.py --score --data ../DATASET/processed --preds results/rq1_llm_preds_qwen7b.jsonl
+
+# 4) RQ2 LLM 단독 기준선 (2,000핸드, simulate.py와 동일 시드 짝지은 비교)
+python scripts/eval_rq2_llm.py --hands 2000 --base-url http://localhost:11434/v1 --model qwen2.5:7b --api-key ollama --tag qwen7b
+```
+(무료 API 분할 실행 시 `--start`, `--limit`, `--rpm` 옵션을 사용하고, `engine.llm_client.merge_caches`로 캐시를 합칠 수 있다.)
 
 ---
 
@@ -129,13 +152,14 @@ engine/
   rollout.py      ③ 플롭 이후 롤아웃 (학습 봇이 남은 판을 대신 쳐 봄)
   fasteval.py     빠른 7장 판정 (롤아웃·시뮬레이션용)
   bots.py         규칙 봇 (bots.policy: rule). 학습 봇은 learned_models.py
-  explain.py      ④ 프롬프트·생성·의견 분리                ← C
-  verify.py       ⑤ 규칙 기반 검증                         ← C
+  explain.py      ④ 프롬프트·생성·의견 분리·검증 피드백 재생성 ← C
+  verify.py       ⑤ 규칙 기반 검증 (수치/부호·결론·논리)     ← C
+  llm_client.py   OpenAI 호환 LLM 클라이언트 · JSONL 캐시 · 배치 실행기
   session.py      시연 세션·톱업·사후 검증·로그
   config.py       실험 설정 스키마
 app/main.py       FastAPI REST API                         ← D
 app/static/       화면 (빌드 없는 HTML/JS — React 이전 전 시연용)
-scripts/          simulate.py (RQ2 봇 대전), eval_rq1.py (RQ1 평가), train_*.py (모델 학습), 기타 분석
+scripts/          simulate.py (RQ2), eval_rq1.py (RQ1), build_llm_eval_set.py & eval_rq3/rq4/rq1_llm/rq2_llm.py (LLM 실험), train_*.py (모델 학습)
 models/           데모용 학습 모델 14개 (../DATASET/models가 없을 때 사용)
 results/          실험 결과 (docs/report_notes.md 숫자의 근거)
 ```

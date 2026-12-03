@@ -1,0 +1,289 @@
+{
+  "rollout_n": 50,
+  "elapsed_s": 328.6,
+  "gpt4_reference_acc": 0.6554,
+  "all": {
+    "recon_ok": 2967,
+    "total": 2967,
+    "recon_rate": 1.0,
+    "engine": {
+      "n": 2967,
+      "acc_4class": 0.4655,
+      "macro_f1_4class": 0.4498,
+      "acc_3class": 0.4655,
+      "macro_f1_3class": 0.4764
+    },
+    "potodds": {
+      "n": 2967,
+      "acc_4class": 0.5784,
+      "macro_f1_4class": 0.5881,
+      "acc_3class": 0.5784,
+      "macro_f1_3class": 0.5623
+    },
+    "majority": {
+      "n": 2967,
+      "acc_4class": 0.2919,
+      "macro_f1_4class": 0.113,
+      "acc_3class": 0.5241,
+      "macro_f1_3class": 0.2292
+    },
+    "by_street": {
+      "preflop": {
+        "recon_ok": 1000,
+        "total": 1000,
+        "engine": {
+          "n": 1000,
+          "acc_4class": 0.523,
+          "macro_f1_4class": 0.4536,
+          "acc_3class": 0.523,
+          "macro_f1_3class": 0.5368
+        },
+        "potodds": {
+          "n": 1000,
+          "acc_4class": 0.554,
+          "macro_f1_4class": 0.5285,
+          "acc_3class": 0.554,
+          "macro_f1_3class": 0.4629
+        },
+        "majority": {
+          "n": 1000,
+          "acc_4class": 0.25,
+          "macro_f1_4class": 0.1,
+          "acc_3class": 0.5,
+          "macro_f1_3class": 0.2222
+        }
+      },
+      "flop": {
+        "recon_ok": 635,
+        "total": 635,
+        "engine": {
+          "n": 635,
+          "acc_4class": 0.4142,
+          "macro_f1_4class": 0.3841,
+          "acc_3class": 0.4142,
+          "macro_f1_3class": 0.3732
+        },
+        "potodds": {
+          "n": 635,
+          "acc_4class": 0.5858,
+          "macro_f1_4class": 0.568,
+          "acc_3class": 0.5858,
+          "macro_f1_3class": 0.536
+        },
+        "majority": {
+          "n": 635,
+          "acc_4class": 0.4646,
+          "macro_f1_4class": 0.1586,
+          "acc_3class": 0.6236,
+          "macro_f1_3class": 0.2561
+        }
+      },
+      "turn": {
+        "recon_ok": 666,
+        "total": 666,
+        "engine": {
+          "n": 666,
+          "acc_4class": 0.4054,
+          "macro_f1_4class": 0.4062,
+          "acc_3class": 0.4054,
+          "macro_f1_3class": 0.4126
+        },
+        "potodds": {
+          "n": 666,
+          "acc_4class": 0.5811,
+          "macro_f1_4class": 0.5942,
+          "acc_3class": 0.5811,
+          "macro_f1_3class": 0.5789
+        },
+        "majority": {
+          "n": 666,
+          "acc_4class": 0.2853,
+          "macro_f1_4class": 0.111,
+          "acc_3class": 0.4805,
+          "macro_f1_3class": 0.2164
+        }
+      },
+      "river": {
+        "recon_ok": 666,
+        "total": 666,
+        "engine": {
+          "n": 666,
+          "acc_4class": 0.488,
+          "macro_f1_4class": 0.4925,
+          "acc_3class": 0.488,
+          "macro_f1_3class": 0.4922
+        },
+        "potodds": {
+          "n": 666,
+          "acc_4class": 0.6051,
+          "macro_f1_4class": 0.6226,
+          "acc_3class": 0.6051,
+          "macro_f1_3class": 0.632
+        },
+        "majority": {
+          "n": 666,
+          "acc_4class": 0.1967,
+          "macro_f1_4class": 0.0822,
+          "acc_3class": 0.509,
+          "macro_f1_3class": 0.2249
+        }
+      }
+    }
+  },
+  "preflop": {
+    "recon_ok": 1000,
+    "total": 1000,
+    "recon_rate": 1.0,
+    "engine": {
+      "n": 1000,
+      "acc_4class": 0.523,
+      "macro_f1_4class": 0.4536,
+      "acc_3class": 0.523,
+      "macro_f1_3class": 0.5368
+    },
+    "potodds": {
+      "n": 1000,
+      "acc_4class": 0.554,
+      "macro_f1_4class": 0.5285,
+      "acc_3class": 0.554,
+      "macro_f1_3class": 0.4629
+    },
+    "majority": {
+      "n": 1000,
+      "acc_4class": 0.25,
+      "macro_f1_4class": 0.1,
+      "acc_3class": 0.5,
+      "macro_f1_3class": 0.2222
+    },
+    "by_street": {
+      "preflop": {
+        "recon_ok": 1000,
+        "total": 1000,
+        "engine": {
+          "n": 1000,
+          "acc_4class": 0.523,
+          "macro_f1_4class": 0.4536,
+          "acc_3class": 0.523,
+          "macro_f1_3class": 0.5368
+        },
+        "potodds": {
+          "n": 1000,
+          "acc_4class": 0.554,
+          "macro_f1_4class": 0.5285,
+          "acc_3class": 0.554,
+          "macro_f1_3class": 0.4629
+        },
+        "majority": {
+          "n": 1000,
+          "acc_4class": 0.25,
+          "macro_f1_4class": 0.1,
+          "acc_3class": 0.5,
+          "macro_f1_3class": 0.2222
+        }
+      }
+    }
+  },
+  "postflop": {
+    "recon_ok": 1967,
+    "total": 1967,
+    "recon_rate": 1.0,
+    "engine": {
+      "n": 1967,
+      "acc_4class": 0.4362,
+      "macro_f1_4class": 0.4335,
+      "acc_3class": 0.4362,
+      "macro_f1_3class": 0.4359
+    },
+    "potodds": {
+      "n": 1967,
+      "acc_4class": 0.5907,
+      "macro_f1_4class": 0.6078,
+      "acc_3class": 0.5907,
+      "macro_f1_3class": 0.6001
+    },
+    "majority": {
+      "n": 1967,
+      "acc_4class": 0.3132,
+      "macro_f1_4class": 0.1192,
+      "acc_3class": 0.5363,
+      "macro_f1_3class": 0.2327
+    },
+    "by_street": {
+      "flop": {
+        "recon_ok": 635,
+        "total": 635,
+        "engine": {
+          "n": 635,
+          "acc_4class": 0.4142,
+          "macro_f1_4class": 0.3841,
+          "acc_3class": 0.4142,
+          "macro_f1_3class": 0.3732
+        },
+        "potodds": {
+          "n": 635,
+          "acc_4class": 0.5858,
+          "macro_f1_4class": 0.568,
+          "acc_3class": 0.5858,
+          "macro_f1_3class": 0.536
+        },
+        "majority": {
+          "n": 635,
+          "acc_4class": 0.4646,
+          "macro_f1_4class": 0.1586,
+          "acc_3class": 0.6236,
+          "macro_f1_3class": 0.2561
+        }
+      },
+      "turn": {
+        "recon_ok": 666,
+        "total": 666,
+        "engine": {
+          "n": 666,
+          "acc_4class": 0.4054,
+          "macro_f1_4class": 0.4062,
+          "acc_3class": 0.4054,
+          "macro_f1_3class": 0.4126
+        },
+        "potodds": {
+          "n": 666,
+          "acc_4class": 0.5811,
+          "macro_f1_4class": 0.5942,
+          "acc_3class": 0.5811,
+          "macro_f1_3class": 0.5789
+        },
+        "majority": {
+          "n": 666,
+          "acc_4class": 0.2853,
+          "macro_f1_4class": 0.111,
+          "acc_3class": 0.4805,
+          "macro_f1_3class": 0.2164
+        }
+      },
+      "river": {
+        "recon_ok": 666,
+        "total": 666,
+        "engine": {
+          "n": 666,
+          "acc_4class": 0.488,
+          "macro_f1_4class": 0.4925,
+          "acc_3class": 0.488,
+          "macro_f1_3class": 0.4922
+        },
+        "potodds": {
+          "n": 666,
+          "acc_4class": 0.6051,
+          "macro_f1_4class": 0.6226,
+          "acc_3class": 0.6051,
+          "macro_f1_3class": 0.632
+        },
+        "majority": {
+          "n": 666,
+          "acc_4class": 0.1967,
+          "macro_f1_4class": 0.0822,
+          "acc_3class": 0.509,
+          "macro_f1_3class": 0.2249
+        }
+      }
+    }
+  }
+}

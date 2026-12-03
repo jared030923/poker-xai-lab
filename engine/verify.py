@@ -1,12 +1,13 @@
 """⑤ 설명 검증 (규칙 기반).
 
 - 수치 일치율: 설명에 나온 %·BB 수치가 제공된 사실(facts)의 값과 허용 오차 내로 맞는 비율
-- 근거 생성: 제공되지 않은 수치를 쓴 경우 (unsupported)
+- 근거 생성: 제공되지 않은 수치를 쓴 경우 (unsupported / has_fabrication)
 - 결론 일치: '결론' 의 행동이 엔진 행동과 같은 종류인지
-- 논리 일관성: '승률이 필요 승률보다 높/낮다' 같은 비교 서술이 실제 수치와 맞는지
+- 논리 일관성: '승률이 필요 승률보다 높/낮다', EV 비교 방향, 콜 이득/손해 비교 서술 검사
 """
 from __future__ import annotations
 
+import json
 import re
 
 from .explain import parse_sections
@@ -49,41 +50,84 @@ def _kind(text: str) -> str | None:
 
 
 def _group(kind: str | None) -> str | None:
-    return "aggr" if kind in ("bet", "raise") else kind
+    return "aggr" if kind in ("bet", "raise", "allin") else kind
 
 
-def verify(text: str, facts: dict, analysis: dict, tol: float = 1.0) -> dict:
+def _strip_opinion(text: str, sec: dict) -> str:
+    """의견 분리 형식('의견:' 줄 또는 JSON의 '의견' 키)이 있을 때 엔진 설명 본문만 남긴다."""
+    t = text.strip()
+    if t.startswith("{") or t.startswith("```"):
+        try:
+            j = json.loads(t.strip("`").removeprefix("json").strip())
+            if isinstance(j, dict) and "의견" in j:
+                j2 = {k: v for k, v in j.items() if k != "의견"}
+                return json.dumps(j2, ensure_ascii=False)
+        except Exception:
+            pass
+    kept = []
+    in_opinion = False
+    for line in text.splitlines():
+        clean = re.sub(r"^\s*\(\d\)\s*", "", line).strip().lstrip("*#- ").replace("**", "")
+        if clean.startswith("의견:"):
+            in_opinion = True
+            continue
+        if any(clean.startswith(k + ":") for k in ("결론", "근거 수치", "설명")):
+            in_opinion = False
+        if not in_opinion:
+            kept.append(line)
+    return "\n".join(kept)
+
+
+def verify(
+    text: str,
+    facts: dict,
+    analysis: dict,
+    tol: float = 1.0,
+    separate_opinion: bool = False,
+) -> dict:
+    sec = parse_sections(text)
+    opinion_text = sec.get("의견", "")
+    check_text = _strip_opinion(text, sec) if (separate_opinion or opinion_text) else text
+
     pct, bb = _collect_allowed(facts)
     found, matched, unsupported = 0, 0, []
-    for m in NUM_RE.finditer(text):
+    for m in NUM_RE.finditer(check_text):
         val, unit = float(m.group(1)), m.group(2)
         pool = pct if unit == "%" else bb
         found += 1
-        if any(abs(abs(val) - abs(x)) <= tol for x in pool):
+        if unit == "%":
+            ok = any(abs(val - x) <= tol for x in pool)
+        else:
+            # BB 단위는 부호(±)를 포함해 검증해 -3.09BB ↔ +3.09BB 부호 반전을 잡아낸다
+            ok = any(abs(val - x) <= tol for x in pool)
+        if ok:
             matched += 1
         else:
             unsupported.append(m.group(0))
-    sec = parse_sections(text)
-    concl_kind = _kind(sec.get("결론", "")) or _kind(text.splitlines()[0] if text else "")
+
+    lines = [ln for ln in check_text.splitlines() if ln.strip()]
+    concl_kind = _kind(sec.get("결론", ""))
+    if concl_kind is None and lines:
+        concl_kind = _kind(lines[-1]) or _kind(lines[0])
     engine_kind = facts.get("engine_action_kind")
     conclusion_ok = _group(concl_kind) == _group(engine_kind)
 
     logic_issues = []
     eq, po = facts.get("equity_pct"), facts.get("pot_odds_pct")
     if eq is not None and po is not None:
-        body = text.replace(" ", "")
-        if re.search(r"필요승률\S{0,12}보다높", body) and eq < po:
+        body = check_text.replace(" ", "")
+        if re.search(r"(?:필요승률|팟오즈)\S{0,15}보다\S{0,4}높", body) and eq < po:
             logic_issues.append("승률이 필요 승률보다 높다고 서술했지만 실제로는 낮음")
-        if re.search(r"필요승률\S{0,12}보다낮", body) and eq >= po:
+        if re.search(r"(?:필요승률|팟오즈)\S{0,15}보다\S{0,4}낮", body) and eq >= po:
             logic_issues.append("승률이 필요 승률보다 낮다고 서술했지만 실제로는 높음")
 
     # EV 비교 서술: "A의 EV xBB보다 B의 EV yBB가 높다"면 y >= x 이어야 함
-    for m in EV_CMP_RE.finditer(text):
+    for m in EV_CMP_RE.finditer(check_text):
         if float(m.group(2)) < float(m.group(1)):
             logic_issues.append(f"EV 비교가 반대: {m.group(0)}")
     # 근거가 고른 행동을 지지하는지: '콜만으로는 이득'이라며 폴드, '콜만으로는 손해'라며 콜
     kind = facts.get("engine_action_kind")
-    flat = text.replace(" ", "")
+    flat = check_text.replace(" ", "")
     if "콜만으로는이득" in flat and kind == "fold":
         logic_issues.append("콜이 이득이라고 서술했지만 결론은 폴드")
     if "콜만으로는손해" in flat and kind == "call":
@@ -93,8 +137,16 @@ def verify(text: str, facts: dict, analysis: dict, tol: float = 1.0) -> dict:
     passed = conclusion_ok and not unsupported and not logic_issues
     return {
         "passed": passed,
-        "numbers_found": found, "numbers_matched": matched, "match_rate": round(rate, 3),
+        "faithful": passed,
+        "numbers_found": found,
+        "numbers_matched": matched,
+        "match_rate": round(rate, 3),
         "unsupported": unsupported,
-        "conclusion_kind": concl_kind, "engine_kind": engine_kind, "conclusion_ok": conclusion_ok,
+        "has_fabrication": bool(unsupported),
+        "fabricated_count": len(unsupported),
+        "conclusion_kind": concl_kind,
+        "engine_kind": engine_kind,
+        "conclusion_ok": conclusion_ok,
         "logic_issues": logic_issues,
+        "opinion_text": opinion_text,
     }

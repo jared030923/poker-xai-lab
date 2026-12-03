@@ -4,16 +4,19 @@ import json
 import os
 from typing import Any
 
-import psycopg
+try:
+    import psycopg
+except ImportError:
+    psycopg = None
 
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 
 
 def init_db() -> None:
-    if not DATABASE_URL:
+    if not DATABASE_URL or psycopg is None:
         return
     try:
-        with psycopg.connect(DATABASE_URL, autocommit=True) as conn:
+        with psycopg.connect(DATABASE_URL, autocommit=True, connect_timeout=3) as conn:
             with conn.cursor() as cur:
                 cur.execute("""
                     CREATE TABLE IF NOT EXISTS experiment_logs (
@@ -33,7 +36,7 @@ def init_db() -> None:
 
 
 def save_event(rec: dict[str, Any]) -> None:
-    if not DATABASE_URL:
+    if not DATABASE_URL or psycopg is None:
         return
     try:
         session_id = str(rec.get("session") or rec.get("id") or "unknown")
@@ -42,7 +45,7 @@ def save_event(rec: dict[str, Any]) -> None:
         street = rec.get("street")
         raw_json = json.dumps(rec, ensure_ascii=False, default=str)
 
-        with psycopg.connect(DATABASE_URL, autocommit=True) as conn:
+        with psycopg.connect(DATABASE_URL, autocommit=True, connect_timeout=3) as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     """

@@ -100,6 +100,7 @@
           <div class="ctl-grid">
             <label>프롬프트 방식
               <select id="rxStyle">
+                <option value="free">free · 기본 자연어</option>
                 <option value="basic">basic · 결론→근거→설명</option>
                 <option value="numbers_first">numbers_first · 수치 먼저</option>
                 <option value="step_by_step">step_by_step · 단계별</option>
@@ -107,7 +108,8 @@
               </select></label>
             <label>정보량
               <select id="rxInfo">
-                <option value="1">1단계 · 결론 + EV</option>
+                <option value="0">0단계 · 상황 + 결론만</option>
+                <option value="1">1단계 · + EV</option>
                 <option value="2">2단계 · + 승률·팟오즈·폴드확률</option>
                 <option value="3">3단계 · + 상대 범위 요약</option>
               </select></label>

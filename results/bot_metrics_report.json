@@ -1,0 +1,487 @@
+{
+  "n_train": 24408,
+  "n_holdout": 6090,
+  "majority_global_class": "fold",
+  "majority_street_classes": {
+    "preflop": "fold",
+    "flop": "passive",
+    "turn": "passive",
+    "river": "passive"
+  },
+  "models": {
+    "bot_lgbm": {
+      "all": {
+        "n": 6090,
+        "accuracy": 0.8297,
+        "macro_f1": 0.636,
+        "per_class_f1": {
+          "fold": 0.9434,
+          "passive": 0.799,
+          "agg_small": 0.6551,
+          "agg_mid": 0.3031,
+          "agg_big": 0.4792
+        },
+        "logloss": 0.4233
+      },
+      "all_3class": {
+        "n": 6090,
+        "accuracy": 0.8604,
+        "macro_f1": 0.818,
+        "per_class_f1": {
+          "fold": 0.9434,
+          "passive": 0.799,
+          "aggr": 0.7116
+        }
+      },
+      "by_street": {
+        "preflop": {
+          "n": 4101,
+          "accuracy": 0.8791,
+          "macro_f1": 0.6764,
+          "per_class_f1": {
+            "fold": 0.9567,
+            "passive": 0.7335,
+            "agg_small": 0.7707,
+            "agg_mid": 0.3672,
+            "agg_big": 0.5538
+          },
+          "logloss": 0.2939
+        },
+        "flop": {
+          "n": 952,
+          "accuracy": 0.7374,
+          "macro_f1": 0.4547,
+          "per_class_f1": {
+            "fold": 0.797,
+            "passive": 0.8278,
+            "agg_small": 0.5015,
+            "agg_mid": 0.1471,
+            "agg_big": 0.0
+          },
+          "logloss": 0.6511
+        },
+        "turn": {
+          "n": 606,
+          "accuracy": 0.7376,
+          "macro_f1": 0.4483,
+          "per_class_f1": {
+            "fold": 0.8187,
+            "passive": 0.8376,
+            "agg_small": 0.2069,
+            "agg_mid": 0.1474,
+            "agg_big": 0.2308
+          },
+          "logloss": 0.6649
+        },
+        "river": {
+          "n": 431,
+          "accuracy": 0.6937,
+          "macro_f1": 0.5089,
+          "per_class_f1": {
+            "fold": 0.8372,
+            "passive": 0.7809,
+            "agg_small": 0.3137,
+            "agg_mid": 0.4045,
+            "agg_big": 0.2083
+          },
+          "logloss": 0.8123
+        }
+      },
+      "by_street_3class": {
+        "preflop": {
+          "n": 4101,
+          "accuracy": 0.9083,
+          "macro_f1": 0.8361,
+          "per_class_f1": {
+            "fold": 0.9567,
+            "passive": 0.7335,
+            "aggr": 0.818
+          }
+        },
+        "flop": {
+          "n": 952,
+          "accuracy": 0.77,
+          "macro_f1": 0.7353,
+          "per_class_f1": {
+            "fold": 0.797,
+            "passive": 0.8278,
+            "aggr": 0.5811
+          }
+        },
+        "turn": {
+          "n": 606,
+          "accuracy": 0.7673,
+          "macro_f1": 0.6787,
+          "per_class_f1": {
+            "fold": 0.8187,
+            "passive": 0.8376,
+            "aggr": 0.3799
+          }
+        },
+        "river": {
+          "n": 431,
+          "accuracy": 0.7355,
+          "macro_f1": 0.7131,
+          "per_class_f1": {
+            "fold": 0.8372,
+            "passive": 0.7809,
+            "aggr": 0.5213
+          }
+        }
+      }
+    },
+    "freq": {
+      "all": {
+        "n": 6090,
+        "accuracy": 0.6911,
+        "macro_f1": 0.2917,
+        "per_class_f1": {
+          "fold": 0.8216,
+          "passive": 0.6369,
+          "agg_small": 0.0,
+          "agg_mid": 0.0,
+          "agg_big": 0.0
+        },
+        "logloss": 0.9365
+      },
+      "all_3class": {
+        "n": 6090,
+        "accuracy": 0.6911,
+        "macro_f1": 0.4862,
+        "per_class_f1": {
+          "fold": 0.8216,
+          "passive": 0.6369,
+          "aggr": 0.0
+        }
+      },
+      "by_street": {
+        "preflop": {
+          "n": 4101,
+          "accuracy": 0.7198,
+          "macro_f1": 0.1859,
+          "per_class_f1": {
+            "fold": 0.8386,
+            "passive": 0.0907,
+            "agg_small": 0.0,
+            "agg_mid": 0.0,
+            "agg_big": 0.0
+          },
+          "logloss": 0.9445
+        },
+        "flop": {
+          "n": 952,
+          "accuracy": 0.6145,
+          "macro_f1": 0.2711,
+          "per_class_f1": {
+            "fold": 0.6253,
+            "passive": 0.7301,
+            "agg_small": 0.0,
+            "agg_mid": 0.0,
+            "agg_big": 0.0
+          },
+          "logloss": 0.8893
+        },
+        "turn": {
+          "n": 606,
+          "accuracy": 0.6799,
+          "macro_f1": 0.2966,
+          "per_class_f1": {
+            "fold": 0.7054,
+            "passive": 0.7776,
+            "agg_small": 0.0,
+            "agg_mid": 0.0,
+            "agg_big": 0.0
+          },
+          "logloss": 0.8693
+        },
+        "river": {
+          "n": 431,
+          "accuracy": 0.6032,
+          "macro_f1": 0.2892,
+          "per_class_f1": {
+            "fold": 0.7545,
+            "passive": 0.6914,
+            "agg_small": 0.0,
+            "agg_mid": 0.0,
+            "agg_big": 0.0
+          },
+          "logloss": 1.0592
+        }
+      },
+      "by_street_3class": {
+        "preflop": {
+          "n": 4101,
+          "accuracy": 0.7198,
+          "macro_f1": 0.3098,
+          "per_class_f1": {
+            "fold": 0.8386,
+            "passive": 0.0907,
+            "aggr": 0.0
+          }
+        },
+        "flop": {
+          "n": 952,
+          "accuracy": 0.6145,
+          "macro_f1": 0.4518,
+          "per_class_f1": {
+            "fold": 0.6253,
+            "passive": 0.7301,
+            "aggr": 0.0
+          }
+        },
+        "turn": {
+          "n": 606,
+          "accuracy": 0.6799,
+          "macro_f1": 0.4943,
+          "per_class_f1": {
+            "fold": 0.7054,
+            "passive": 0.7776,
+            "aggr": 0.0
+          }
+        },
+        "river": {
+          "n": 431,
+          "accuracy": 0.6032,
+          "macro_f1": 0.482,
+          "per_class_f1": {
+            "fold": 0.7545,
+            "passive": 0.6914,
+            "aggr": 0.0
+          }
+        }
+      }
+    },
+    "majority_street": {
+      "all": {
+        "n": 6090,
+        "accuracy": 0.6772,
+        "macro_f1": 0.2919,
+        "per_class_f1": {
+          "fold": 0.8005,
+          "passive": 0.6588,
+          "agg_small": 0.0,
+          "agg_mid": 0.0,
+          "agg_big": 0.0
+        }
+      },
+      "all_3class": {
+        "n": 6090,
+        "accuracy": 0.6772,
+        "macro_f1": 0.4864,
+        "per_class_f1": {
+          "fold": 0.8005,
+          "passive": 0.6588,
+          "aggr": 0.0
+        }
+      },
+      "by_street": {
+        "preflop": {
+          "n": 4101,
+          "accuracy": 0.7145,
+          "macro_f1": 0.1667,
+          "per_class_f1": {
+            "fold": 0.8335,
+            "passive": 0.0,
+            "agg_small": 0.0,
+            "agg_mid": 0.0,
+            "agg_big": 0.0
+          }
+        },
+        "flop": {
+          "n": 952,
+          "accuracy": 0.6145,
+          "macro_f1": 0.1522,
+          "per_class_f1": {
+            "fold": 0.0,
+            "passive": 0.7612,
+            "agg_small": 0.0,
+            "agg_mid": 0.0,
+            "agg_big": 0.0
+          }
+        },
+        "turn": {
+          "n": 606,
+          "accuracy": 0.6452,
+          "macro_f1": 0.1569,
+          "per_class_f1": {
+            "fold": 0.0,
+            "passive": 0.7844,
+            "agg_small": 0.0,
+            "agg_mid": 0.0,
+            "agg_big": 0.0
+          }
+        },
+        "river": {
+          "n": 431,
+          "accuracy": 0.5058,
+          "macro_f1": 0.1344,
+          "per_class_f1": {
+            "fold": 0.0,
+            "passive": 0.6718,
+            "agg_small": 0.0,
+            "agg_mid": 0.0,
+            "agg_big": 0.0
+          }
+        }
+      },
+      "by_street_3class": {
+        "preflop": {
+          "n": 4101,
+          "accuracy": 0.7145,
+          "macro_f1": 0.2778,
+          "per_class_f1": {
+            "fold": 0.8335,
+            "passive": 0.0,
+            "aggr": 0.0
+          }
+        },
+        "flop": {
+          "n": 952,
+          "accuracy": 0.6145,
+          "macro_f1": 0.2537,
+          "per_class_f1": {
+            "fold": 0.0,
+            "passive": 0.7612,
+            "aggr": 0.0
+          }
+        },
+        "turn": {
+          "n": 606,
+          "accuracy": 0.6452,
+          "macro_f1": 0.2615,
+          "per_class_f1": {
+            "fold": 0.0,
+            "passive": 0.7844,
+            "aggr": 0.0
+          }
+        },
+        "river": {
+          "n": 431,
+          "accuracy": 0.5058,
+          "macro_f1": 0.2239,
+          "per_class_f1": {
+            "fold": 0.0,
+            "passive": 0.6718,
+            "aggr": 0.0
+          }
+        }
+      }
+    },
+    "majority_global": {
+      "all": {
+        "n": 6090,
+        "accuracy": 0.5286,
+        "macro_f1": 0.1383,
+        "per_class_f1": {
+          "fold": 0.6916,
+          "passive": 0.0,
+          "agg_small": 0.0,
+          "agg_mid": 0.0,
+          "agg_big": 0.0
+        }
+      },
+      "all_3class": {
+        "n": 6090,
+        "accuracy": 0.5286,
+        "macro_f1": 0.2305,
+        "per_class_f1": {
+          "fold": 0.6916,
+          "passive": 0.0,
+          "aggr": 0.0
+        }
+      },
+      "by_street": {
+        "preflop": {
+          "n": 4101,
+          "accuracy": 0.7145,
+          "macro_f1": 0.1667,
+          "per_class_f1": {
+            "fold": 0.8335,
+            "passive": 0.0,
+            "agg_small": 0.0,
+            "agg_mid": 0.0,
+            "agg_big": 0.0
+          }
+        },
+        "flop": {
+          "n": 952,
+          "accuracy": 0.1271,
+          "macro_f1": 0.0451,
+          "per_class_f1": {
+            "fold": 0.2255,
+            "passive": 0.0,
+            "agg_small": 0.0,
+            "agg_mid": 0.0,
+            "agg_big": 0.0
+          }
+        },
+        "turn": {
+          "n": 606,
+          "accuracy": 0.1403,
+          "macro_f1": 0.0492,
+          "per_class_f1": {
+            "fold": 0.246,
+            "passive": 0.0,
+            "agg_small": 0.0,
+            "agg_mid": 0.0,
+            "agg_big": 0.0
+          }
+        },
+        "river": {
+          "n": 431,
+          "accuracy": 0.1926,
+          "macro_f1": 0.0646,
+          "per_class_f1": {
+            "fold": 0.323,
+            "passive": 0.0,
+            "agg_small": 0.0,
+            "agg_mid": 0.0,
+            "agg_big": 0.0
+          }
+        }
+      },
+      "by_street_3class": {
+        "preflop": {
+          "n": 4101,
+          "accuracy": 0.7145,
+          "macro_f1": 0.2778,
+          "per_class_f1": {
+            "fold": 0.8335,
+            "passive": 0.0,
+            "aggr": 0.0
+          }
+        },
+        "flop": {
+          "n": 952,
+          "accuracy": 0.1271,
+          "macro_f1": 0.0752,
+          "per_class_f1": {
+            "fold": 0.2255,
+            "passive": 0.0,
+            "aggr": 0.0
+          }
+        },
+        "turn": {
+          "n": 606,
+          "accuracy": 0.1403,
+          "macro_f1": 0.082,
+          "per_class_f1": {
+            "fold": 0.246,
+            "passive": 0.0,
+            "aggr": 0.0
+          }
+        },
+        "river": {
+          "n": 431,
+          "accuracy": 0.1926,
+          "macro_f1": 0.1077,
+          "per_class_f1": {
+            "fold": 0.323,
+            "passive": 0.0,
+            "aggr": 0.0
+          }
+        }
+      }
+    }
+  }
+}

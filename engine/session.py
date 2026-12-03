@@ -56,6 +56,8 @@ class Session:
 
     # ------------------------------------------------------------------ 로그
     def _log(self, rec: dict):
+        if not self.cfg.log.enabled:
+            return
         if self.log_path:
             with open(self.log_path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")

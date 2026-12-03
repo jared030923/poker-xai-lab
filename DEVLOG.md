@@ -11,6 +11,73 @@
 - 남은 일 / 주의: 다음 사람이 알아야 할 것
 ```
 
+## 2026-12-03 · 장승우 · PR #1 인프라 머지 후 로컬 호환·보안·CI 보완 및 평가 파이프라인 통합 반영
+- 추가:
+  - `.dockerignore`: `.env`, `.venv/`, `.git/`, `logs/`, `results/` 등을 이미지 복사에서 제외(비밀키 노출·용량 비대화 방지).
+- 변경:
+  - `requirements.txt` & `Dockerfile` & `app/main.py` & `app/db.py`: `psycopg[binary]`·`prometheus-fastapi-instrumentator`를 `requirements.txt`로 일원화하고 로컬 기존 `.venv` 미설치 환경에서도 서버가 기동되도록 `ImportError` 방어 및 `connect_timeout=3` 적용.
+  - `docker-compose.yml` & `.env.example` & `engine/explain.py`: `LLM_BASE_URL=""` 빈 문자열일 때 OpenAI 기본 URL(`https://api.openai.com/v1`)로 폴백하도록 수정, DB 5432 포트를 `127.0.0.1`로 제한.
+  - `nginx/nginx.conf`: `/api/` `proxy_read_timeout`을 `30s`로 상향(LLM 재시도 포함 504 방지) 및 `/metrics`·`/docs`·`/openapi.json` 중복 블록 정리.
+  - `engine/session.py`: `log.enabled=False`일 때 DB `save_event`도 같이 건너뛰도록 수정.
+  - `.github/workflows/ci.yml` & `monitoring/grafana/provisioning/dashboards/poker-xai-overview.json`: CI에서 컨테이너 내 `tests/test_scenarios.py`·`import app.main` 실행 검증 추가, Grafana 지연 패널 범례(`{{method}} {{handler}}`) 개선.
+  - `tests/test_scenarios.py`: `test_call_llm_empty_base_url_uses_default`, `test_session_log_disabled_skips_db` 회귀 테스트 2건 추가(총 26개).
+- 확인:
+  - `python tests/test_scenarios.py`, `python -c "import app.main"`, `python -m compileall -q app engine scripts` 통과 확인 후 `main` 통합 푸시.
+- 남은 일 / 주의:
+  - 실제 Docker Compose 전체 스택(`api`/`db`/`nginx`/`prometheus`/`grafana`) 기동은 Docker 설치 환경에서 최종 확인 필요.
+
+## 2026-12-01 · 장승우 · 최종 결과보고서용 PNG 차트 5종 및 공식 양식 기반 보고서 초안 생성
+- 추가:
+  - `scripts/make_report_charts.py`, `results/charts/fig1~fig5.png`: RQ1 범위 추정·폴드 모델 성향 효과·RQ2 bb/100 및 1,000건 EV 손실·봇 F1 및 한 턴 지연시간·PokerBench vs RQ2 대비 차트 5종(300dpi, 맑은 고딕).
+  - `scripts/build_final_report_docx.py`: 공식 최종결과보고서 양식(`AI P-실무프로젝트 최종결과보고서 양식(확정본).docx`) 기반 초안(`../AI P-실무프로젝트 최종결과보고서 - SW 1분반 2조 (초안).docx`) 자동 빌드 스크립트.
+- 확인:
+  - 5종 PNG 생성 및 `fig1`·`fig3` 육안 확인, `.docx` 내 5개 이미지 임베딩·수행 기간(`2026.9.1 ~ 2026.12.21`) 유지·작성 가이드 삭제 확인.
+- 남은 일 / 주의:
+  - 초안 내 `[기재]`/`[추후 기재]` 항목(지도교수 성함·GitHub 공개 URL·최종 역할분담 확인·RQ1/RQ2 LLM 단독 기준선·RQ3/RQ4 실제 LLM 실험 수치)은 실제 실험 완료 후 채워야 함.
+
+## 2026-12-01 · 장승우 · 로컬 정량 지표 4종 측정 완료 (봇 F1·응답 시간·결정별 EV 손실·PokerBench)
+- 추가:
+  - `scripts/eval_bot_metrics.py`, `results/bot_metrics_report.json`: 기존 `bot_lgbm.txt` 재평가로 스트리트별 정확도·macro-F1 산출.
+  - `scripts/bench_latency.py`, `results/latency_bench.json`: `eval_set_rq4_pairs.jsonl` 396결정 단일 스레드 한 턴 지연시간 실측.
+  - `scripts/eval_rq2_ev_loss.py`, `results/rq2_ev_loss_1000.json`: 1,000개 결정 지점 오라클 롤아웃(80회) EV 손실 비교.
+  - `scripts/eval_pokerbench.py`, `results/pokerbench_report.json`, `results/pokerbench_rollout50_report.json`: PokerBench 11,000문항 재구성기 및 행동 일치율 평가.
+- 변경:
+  - `tests/test_scenarios.py`: `test_pokerbench_reconstruct_preflop_and_postflop`, `test_bot_metrics_helper` 추가(총 24개).
+  - `docs/report_notes.md`: 5B.52~5B.55 및 부록 재현 명령 추가.
+- 확인:
+  - `python tests/test_scenarios.py`: 24개 테스트 전부 통과.
+  - 봇(6,090줄): `bot_lgbm` 정확도 82.97%·macro-F1 0.6360(3클래스 86.04%·0.8180) vs 스트리트 최빈 67.72%·0.2919.
+  - 지연시간(396결정): 평균 338.4ms, p95 828.0ms, 최대 1,060.9ms (5초 이하 100%, LLM 여유 4.17초).
+  - EV 손실(1,000결정): 엔진 1.545±0.160 BB vs 팟오즈 2.225±0.241 BB (차이 +0.680±0.222 BB, 행동 종류 일치율 60.7% vs 44.2%).
+  - PokerBench: 재구성 11,000/11,000(100.0%). 4클래스 정확도 `rollout_n=0` 46.22%(11k), `rollout_n=50` 46.55%(2,967건, F1 0.4498) vs 팟오즈 57.84%·최빈 29.19%·GPT-4 65.54%(GTO 솔버 정답과 인간 착취 전략 차이 해석 기록).
+- 남은 일 / 주의:
+  - LLM 연결 후 실제 API/로컬 모델 지연시간과 RQ1~RQ4 LLM 실험 결과 추가 필요.
+  - `eval_rq2_ev_loss.py`는 경계선 표본(`eval_set_rq4_pairs.jsonl`) 기준이라 일반 핸드 평균보다 절대 EV 손실이 클 수 있음.
+
+## 2026-12-01 · 장승우 · RQ1~RQ4 LLM 실험 파이프라인 및 고정 평가셋 구축 (API 연결 전 선행 작업)
+- 추가:
+  - `engine/llm_client.py`: OpenAI 호환 `/chat/completions` 공통 클라이언트(`httpx`), sha256 기반 JSONL 디스크 캐시(`results/llm_cache/`), RPM 제한기, 429/5xx 백오프 재시도, 배치 실행기(`run_batch`), 분할 캐시 병합(`merge_caches`).
+  - `scripts/build_llm_eval_set.py`: 고정 평가셋 생성기 (`results/eval_set_rq3.jsonl` 1,000건·스트리트당 250건·5.30MB, `results/eval_set_rq4_pairs.jsonl` 1,200후보 쌍·Hand 스냅샷 포함·10.64MB).
+  - `scripts/eval_rq3.py`: RQ3(프롬프트 4종 `free/basic/separate/verify_regen` × 정보량 `0/2/3` × 바꿔보기 일관성) 배치 평가 및 100개 수동 채점표 내보내기(`--export-human`)/일치율·κ 채점(`--score-human`).
+  - `scripts/eval_rq4.py`: RQ4(단독 판단 분류 → 유효 쌍 McNemar 정확 검정 + orig/adj 분리 + Bonferroni 보정 + 이견 지점 롤아웃 EV 정답률) 배치 평가.
+  - `scripts/eval_rq1_llm.py`: RQ1 LLM 단독 기준선 3단계(`--extract` → `results/eval_set_rq1_1000.jsonl` 1,000줄 추출, `--infer`, `--score`).
+  - `scripts/eval_rq2_llm.py`: RQ2 LLM 단독 기준선(`simulate.py` 동일 시드 짝지은 대전).
+- 변경:
+  - `engine/config.py`, `app/static/app.js`, `app/static/index.html`: `ExplainCfg.info_level=0`(상황+결론만) 및 `prompt_style="free"`(자유 설명형) 추가.
+  - `engine/explain.py`: `info_level=0` 처리, `build_opinion_prompt` 공개 맥락(`public_ctx`, `legal_labels`) 지원, `generate` 검증 실패 지적 피드백 재생성(`_feedback_prompt`) 및 `llm_fn` 주입 지원.
+  - `engine/verify.py`: BB 단위 부호(±) 포함 검증, 분리된 `의견:` 섹션 제외 검증, `has_fabrication`/`fabricated_count` 지표 추가.
+  - `requirements.txt` (`httpx>=0.27`, `scipy>=1.13`), `.gitignore` (`results/llm_cache/`, `.env.local`).
+  - `tests/test_scenarios.py`: 단위 테스트 6개 추가(총 22개).
+- 확인:
+  - `python tests/test_scenarios.py`: 기존 16개 + 신규 6개 = 22개 전부 통과.
+  - `eval_rq1_llm.py --extract`: `results/eval_set_rq1_1000.jsonl` 1,000줄(스트리트당 250줄, `pluribus_eval.npz` 1:1 정렬 assert 통과).
+  - `build_llm_eval_set.py --workers 4`: 540.1s 만에 `eval_set_rq3.jsonl`(1,000건, `cf_changed=291`), `eval_set_rq4_pairs.jsonl`(1,200쌍: preflop 420, flop 420, turn 264, river 96) 생성.
+  - `httpx.MockTransport` 모의 LLM 종단 검증: `eval_rq3`(5건+`--export-human`), `eval_rq4`(10쌍, 유효 8쌍+롤아웃 10회), `eval_rq1_llm --infer`(8줄), `eval_rq2_llm`(5핸드) 모두 정상 종료.
+- 남은 일 / 주의:
+  - 실제 LLM(상용 소형 API 1종 + 오픈소스 7~8B 1종) 확정 후 30개 파일럿 → 1,000건/1,200후보 쌍 본 실험 및 100개 수동 채점 실행 필요.
+  - 로컬 샌드박스 내 TCP 소켓 테스트는 제한되므로 실제 API 호출 테스트는 일반 터미널 또는 팀원 GPU/API 환경에서 실행해야 함.
+- 추가(후속): `docs/data_format.md`에 `results/eval_set_{rq1_1000,rq3,rq4_pairs}.jsonl` 및 `llm_cache` 스키마를 기록하고, `README.md`에 `info_level=0`, `prompt_style=free`, 팀원 PC용 LLM 배치 실험 명령을 반영함.
+
 ## 2026-11-12 · 장승우 · 2~6인 판으로 범위·폴드 모델 재학습 (`analysis.model_set: 2to6`, 기본값도 2to6으로)
 - 추가: 2~6인 데이터 `../DATASET/processed26`(13,703,301판, 결정 106,042,305개). 새 모델(`../DATASET/models`, 6인 파일은 그대로): `range26_mlp_p`, `range26_mlp_ph`, `range26_mlp_p_fteq_cal{,_s1,_s2}`, `range26_mlp_ph_fteq_cal`, `fold_lgbm_player26_final.txt`, `fold_pluribus_calib26.json`, 보고서 `fold_player_report26_final.json`, `seats26_eval_report.json`. `scripts/eval_seats.py`(인원별 6인 모델 vs 2~6인 모델). `engine/config.py` `analysis.model_set`(6max | 2to6, 코드 기본 6max, `default.yaml`은 2to6). `docs/report_notes.md` 5B.51
 - 변경:

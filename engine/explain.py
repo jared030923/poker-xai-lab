@@ -2,8 +2,8 @@
 
 조정 변수 (config.explain):
 - generator      : template(계산값으로 만든 설명) | llm(OpenAI 호환 API — 상용/Ollama/vLLM)
-- prompt_style   : basic | numbers_first | step_by_step | json   → RQ3 프롬프트 방식 4종
-- info_level     : 1(결론+EV) | 2(+승률·팟오즈·폴드확률·전 행동 EV) | 3(+상대 범위 요약) → RQ3 정보량
+- prompt_style   : free | basic | numbers_first | step_by_step | json   → RQ3 프롬프트 방식
+- info_level     : 0(상황+결론만) | 1(+EV) | 2(+승률·팟오즈·폴드확률·전 행동 EV) | 3(+상대 범위 요약) → RQ3 정보량
 - separate_opinion: True면 [엔진 판단 설명]과 [LLM 의견]을 분리해서 쓰게 함 → RQ4
 - opinion_source : potodds(기준선 판단을 'LLM 자체 판단' 대용) | llm(LLM에게 별도 질문) | none
 
@@ -16,6 +16,7 @@ import os
 import re
 import time
 import urllib.request
+from typing import Callable
 
 from .cards import card_str
 from .ev_engine import KIND_KO
@@ -34,7 +35,13 @@ def action_label(analysis: dict, key: str | None) -> str:
     return key
 
 
-def build_facts(analysis: dict, hero_cards: list[int], board: list[int], info_level: int) -> dict:
+def build_facts(
+    analysis: dict,
+    hero_cards: list[int],
+    board: list[int],
+    info_level: int,
+    public_ctx: dict | None = None,
+) -> dict:
     """정보량 단계에 따라 LLM에게 제공할 사실(=검증 기준)을 만든다."""
     best = next(a for a in analysis["actions"] if a["key"] == analysis["engine_action"])
     f = {
@@ -42,16 +49,21 @@ def build_facts(analysis: dict, hero_cards: list[int], board: list[int], info_le
         "hero_cards": " ".join(card_str(c) for c in hero_cards),
         "board": " ".join(card_str(c) for c in board) or "(없음)",
         "pot_bb": analysis["pot_bb"],
+        "to_call_bb": analysis["to_call_bb"],
         "engine_action": best["label"],
         "engine_action_kind": best["kind"],
-        "engine_ev_bb": best["ev_bb"],
-        "ev_method": "rollout" if analysis.get("rollout_n") else "formula",
     }
-    if analysis.get("rollout_n"):
-        f["rollout_n"] = analysis["rollout_n"]
+    if public_ctx:
+        for k in ("position", "stack_bb", "active_players", "history"):
+            if k in public_ctx and public_ctx[k] is not None:
+                f[k] = public_ctx[k]
+    if info_level >= 1:
+        f["engine_ev_bb"] = best["ev_bb"]
+        f["ev_method"] = "rollout" if analysis.get("rollout_n") else "formula"
+        if analysis.get("rollout_n"):
+            f["rollout_n"] = analysis["rollout_n"]
     if info_level >= 2:
         f["equity_pct"] = round(analysis["equity"] * 100, 1)
-        f["to_call_bb"] = analysis["to_call_bb"]
         if analysis["to_call_bb"] > 0:
             f["pot_odds_pct"] = round(analysis["pot_odds"] * 100, 1)
         f["actions"] = []
@@ -77,7 +89,7 @@ def build_facts(analysis: dict, hero_cards: list[int], board: list[int], info_le
                 o["draw_pct"] = round(d["draw"] * 100, 1)
             else:
                 o["top_types"] = [k for k, _ in d["top_types"][:6]]
-            st = analysis.get("opp_style", {}).get(seat) or analysis.get("opp_style", {}).get(int(seat))
+            st = analysis.get("opp_style", {}).get(seat) or analysis.get("opp_style", {}).get(str(seat))
             if st:
                 o["fold_to_bet_pct"] = round(st["fold_to_bet"] * 100, 1)
                 # 라벨은 문장에 보여 주는 숫자(플롭 이후 폴드율)로 정한다. fold_tilt는 프리플롭도 섞여 숫자와 반대일 수 있음
@@ -96,6 +108,7 @@ def build_facts(analysis: dict, hero_cards: list[int], board: list[int], info_le
 # --------------------------------------------------------------------------- 프롬프트
 
 STYLE_INSTR = {
+    "free": "주어진 엔진 판단을 2~4문장의 자연스러운 한국어로 설명하라. 마지막 줄에 '결론: <행동 한 가지>'를 반드시 쓰라.",
     "basic": "다음 형식으로 답하라.\n결론: <행동 한 가지>\n근거 수치: <사용한 수치 나열>\n설명: <2~4문장>",
     "numbers_first": "먼저 근거 수치를 나열한 뒤 결론을 내려라.\n근거 수치: <수치>\n결론: <행동>\n설명: <2~4문장>",
     "step_by_step": "단계별로 생각하라: (1) 상대 범위 (2) 내 승률 (3) 행동별 EV 비교 (4) 결론.\n"
@@ -110,20 +123,49 @@ def build_prompt(facts: dict, cfg_explain, opinion_label: str | None) -> tuple[s
     user = "## 엔진 계산 결과\n```json\n" + json.dumps(facts, ensure_ascii=False, indent=1) + "\n```\n\n"
     user += STYLE_INSTR[cfg_explain.prompt_style] + "\n"
     if cfg_explain.separate_opinion:
-        user += ("\n엔진의 판단을 그대로 설명한 뒤, 너 자신의 의견이 다르다면 마지막에 '의견:' 줄을 따로 써라. "
-                 "결론과 설명에는 엔진의 판단만 담아라.\n")
+        if cfg_explain.prompt_style == "json":
+            user += '\n엔진 판단만 결론·근거 수치·설명에 담고, 너 자신의 의견이 다르면 JSON에 "의견": "..." 필드를 추가하라.\n'
+        else:
+            user += ("\n결론과 설명에는 엔진의 판단만 그대로 담고, 너 자신의 의견이 다르다면 맨 마지막 줄에 '의견: ...' 형식으로 따로 써라.\n")
     else:
         user += "\n자연스러운 문장으로 상황을 설명하라.\n"
     return system, user
 
 
-def build_opinion_prompt(facts: dict) -> str:
-    view = {k: facts[k] for k in ("street", "hero_cards", "board", "pot_bb") if k in facts}
-    for k in ("to_call_bb", "equity_pct", "pot_odds_pct"):
-        if k in facts:
-            view[k] = facts[k]
+def build_opinion_prompt(
+    facts: dict,
+    public_ctx: dict | None = None,
+    legal_labels: list[str] | None = None,
+) -> str:
+    """엔진 추천·EV·상대 범위 없이 공개 정보만으로 LLM의 자체 행동을 질의한다."""
+    view = {k: facts[k] for k in ("street", "hero_cards", "board", "pot_bb", "to_call_bb") if k in facts}
+    if public_ctx:
+        for k in ("position", "stack_bb", "active_players", "history"):
+            if k in public_ctx and public_ctx[k] is not None:
+                view[k] = public_ctx[k]
+    if legal_labels:
+        view["legal_actions"] = legal_labels
+        return ("다음 6인 노리밋 홀덤 상황에서 네가 직접 고를 행동 하나만 답하라. "
+                "반드시 legal_actions 목록 중 하나의 행동명(폴드/체크/콜/베팅/레이즈/올인 포함)만 출력하라.\n"
+                + json.dumps(view, ensure_ascii=False))
     return ("다음 포커 상황에서 네가 직접 고를 행동(폴드/체크/콜/베팅/레이즈/올인) 하나만 답하라.\n"
             + json.dumps(view, ensure_ascii=False))
+
+
+def _feedback_prompt(base_user: str, prev_text: str, verdict: dict) -> str:
+    reasons = []
+    if not verdict.get("conclusion_ok", True):
+        reasons.append(f"결론 행동({verdict.get('conclusion_kind')})이 엔진 판단({verdict.get('engine_kind')})과 다릅니다.")
+    if verdict.get("unsupported"):
+        reasons.append("주어지지 않거나 틀린 수치가 포함되었습니다: " + ", ".join(verdict["unsupported"]))
+    for issue in verdict.get("logic_issues", []):
+        reasons.append("논리 오류: " + issue)
+    fb = "\n".join(f"- {r}" for r in reasons) or "- 출력 형식 또는 계산 근거가 맞지 않습니다."
+    return (
+        f"{base_user}\n\n## 직전 출력\n{prev_text}\n\n"
+        f"## 검증 실패 지적\n{fb}\n\n"
+        "위 지적 사항을 모두 고치고, 주어진 JSON에 있는 수치와 엔진 결론만 사용하여 다시 작성하라."
+    )
 
 
 # --------------------------------------------------------------------------- 생성기
@@ -131,9 +173,9 @@ def build_opinion_prompt(facts: dict) -> str:
 def template_explanation(facts: dict, cfg_explain, opinion_label: str | None, conflict: bool,
                          same_action: bool = True) -> str:
     lv = cfg_explain.info_level
-    ev = facts["engine_ev_bb"]
+    ev = facts.get("engine_ev_bb")
     concl = f"결론: {facts['engine_action']}"
-    nums = [f"선택 행동 EV {ev:+.2f}BB"]
+    nums = [f"선택 행동 EV {ev:+.2f}BB"] if ev is not None else []
     reasons = []
     if lv >= 2:
         rolled = facts["ev_method"] == "rollout"
@@ -171,8 +213,10 @@ def template_explanation(facts: dict, cfg_explain, opinion_label: str | None, co
                                f"({chosen['all_fold_pct']}%)은 이 베팅에 상대가 모두 바로 접었다.")
             else:
                 reasons.append(f"이 크기로 베팅하면 상대가 모두 폴드할 확률이 {chosen['all_fold_pct']}%로 추정된다.")
-    else:
+    elif lv == 1:
         reasons.append(f"엔진이 계산한 행동별 기대값 중 {facts['engine_action']}의 EV {ev:+.2f}BB가 가장 높다.")
+    else:
+        reasons.append(f"현재 공개 상황에서 엔진은 {facts['engine_action']} 행동을 선택했다.")
     if lv >= 3:
         wide_names = [f"{o['name']}({o['position']})" for o in facts["opponents"]
                       if o["range_wide"] and "top_classes" not in o]
@@ -202,12 +246,14 @@ def template_explanation(facts: dict, cfg_explain, opinion_label: str | None, co
     st = cfg_explain.prompt_style
     if st == "json":
         out = json.dumps({"결론": facts["engine_action"], "근거 수치": nums, "설명": text}, ensure_ascii=False)
+    elif st == "free":
+        out = f"{text}\n{concl}"
     elif st == "numbers_first":
         out = f"근거 수치: {', '.join(nums)}\n{concl}\n설명: {text}"
     elif st == "step_by_step":
         steps = [f"(1) 상대 범위: " + (" ".join(r for r in reasons if "범위" in r) or "정보량 단계상 제공되지 않음"),
                  f"(2) 내 승률: " + (f"{facts['equity_pct']}%" if lv >= 2 else "제공되지 않음"),
-                 f"(3) EV 비교: {facts['engine_action']} EV {ev:+.2f}BB가 최대",
+                 f"(3) EV 비교: {facts['engine_action']} EV {ev:+.2f}BB가 최대" if ev is not None else f"(3) 선택: {facts['engine_action']}",
                  f"(4) {concl}"]
         out = "\n".join(steps) + f"\n근거 수치: {', '.join(nums)}\n설명: {text}"
     else:
@@ -220,12 +266,15 @@ def template_explanation(facts: dict, cfg_explain, opinion_label: str | None, co
                 out += (f"\n의견: 엔진 판단과 같다({opinion_label})." if same_action else
                         f"\n의견: 엔진 판단과 같은 종류의 행동이다(크기만 다름: {opinion_label}).")
         elif conflict and st != "json":
-            out = out.replace("설명: ", f"설명: 팟 오즈만 보면 {opinion_label} 쪽도 생각할 수 있다. ", 1)
+            if st == "free":
+                out = f"팟 오즈만 보면 {opinion_label} 쪽도 생각할 수 있다. " + out
+            else:
+                out = out.replace("설명: ", f"설명: 팟 오즈만 보면 {opinion_label} 쪽도 생각할 수 있다. ", 1)
     return out
 
 
 def call_llm(system: str, user: str, timeout: float) -> str:
-    base = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+    base = (os.environ.get("LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
     key = os.environ.get("LLM_API_KEY", "")
     model = os.environ.get("LLM_MODEL", "gpt-4o-mini")
     body = json.dumps({"model": model, "temperature": 0.3,
@@ -264,10 +313,19 @@ def parse_sections(text: str) -> dict:
     return out
 
 
-def generate(analysis: dict, hero_cards, board, cfg_explain, verify_fn) -> dict:
-    """설명을 생성하고 ⑤ 검증까지 수행. 실패하면 재생성 → 템플릿 대체."""
-    facts = build_facts(analysis, hero_cards, board, cfg_explain.info_level)
-    # 의견(LLM 자체 판단)
+def generate(
+    analysis: dict,
+    hero_cards,
+    board,
+    cfg_explain,
+    verify_fn,
+    llm_fn: Callable[[str, str, float], str] | None = None,
+    public_ctx: dict | None = None,
+    legal_labels: list[str] | None = None,
+) -> dict:
+    """설명을 생성하고 ⑤ 검증까지 수행. 실패하면 검증 지적을 붙여 재생성 → 그래도 실패 시 템플릿 대체."""
+    facts = build_facts(analysis, hero_cards, board, cfg_explain.info_level, public_ctx=public_ctx)
+    call_fn = llm_fn or call_llm
     opinion_key, opinion_label = None, None
     log = {"attempts": [], "fallback": False, "error": None}
     if cfg_explain.opinion_source == "potodds":
@@ -275,7 +333,8 @@ def generate(analysis: dict, hero_cards, board, cfg_explain, verify_fn) -> dict:
         opinion_label = action_label(analysis, opinion_key)
     elif cfg_explain.opinion_source == "llm" and cfg_explain.generator == "llm":
         try:
-            opinion_label = call_llm("짧게 답하라.", build_opinion_prompt(facts), cfg_explain.llm_timeout_s).strip()[:40]
+            opinion_label = call_fn("짧게 답하라.", build_opinion_prompt(facts, public_ctx, legal_labels),
+                                    cfg_explain.llm_timeout_s).strip()[:40]
         except Exception as e:  # noqa
             log["error"] = f"opinion: {e}"
     conflict = bool(analysis.get("conflict")) if cfg_explain.opinion_source == "potodds" else None
@@ -283,20 +342,23 @@ def generate(analysis: dict, hero_cards, board, cfg_explain, verify_fn) -> dict:
 
     text, source = None, "template"
     if cfg_explain.generator == "llm":
+        cur_user = user
         for i in range(cfg_explain.max_retries + 1):
             t0 = time.time()
             try:
-                cand = call_llm(system, user, cfg_explain.llm_timeout_s)
+                cand = call_fn(system, cur_user, cfg_explain.llm_timeout_s)
             except Exception as e:  # 지연/실패 → 템플릿 대체 (계획서 예외처리)
                 log["error"] = f"{type(e).__name__}: {e}"
-                log["attempts"].append({"ok": False, "latency_s": round(time.time() - t0, 2)})
+                log["attempts"].append({"attempt": i, "ok": False, "latency_s": round(time.time() - t0, 2),
+                                        "error": log["error"]})
                 break
             v = verify_fn(cand, facts, analysis, cfg_explain.number_tolerance_pp)
-            log["attempts"].append({"ok": v["passed"], "latency_s": round(time.time() - t0, 2), "verify": v,
-                                    "text": cand})
+            log["attempts"].append({"attempt": i, "ok": v["passed"], "latency_s": round(time.time() - t0, 2),
+                                    "verify": v, "text": cand})
             if v["passed"]:
                 text, source = cand, "llm"
                 break
+            cur_user = _feedback_prompt(user, cand, v)
         if text is None:
             log["fallback"] = True
     if text is None:

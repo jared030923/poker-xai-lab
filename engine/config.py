@@ -66,8 +66,8 @@ class AnalysisCfg(BaseModel):
 
 class ExplainCfg(BaseModel):
     generator: Literal["template", "llm"] = "template"
-    prompt_style: Literal["basic", "numbers_first", "step_by_step", "json"] = "basic"  # RQ3 프롬프트 4종
-    info_level: Literal[1, 2, 3] = 3    # RQ3 정보량 3단계
+    prompt_style: Literal["free", "basic", "numbers_first", "step_by_step", "json"] = "basic"  # RQ3 프롬프트 방식
+    info_level: Literal[0, 1, 2, 3] = 3    # RQ3 정보량 (0=상황+결론만, 1=EV, 2=+승률·팟오즈·전행동, 3=+상대범위)
     separate_opinion: bool = True       # RQ4: 엔진 설명과 LLM 의견 분리
     opinion_source: Literal["potodds", "llm", "none"] = "potodds"  # LLM 자체 판단의 출처
     llm_timeout_s: float = 5.0

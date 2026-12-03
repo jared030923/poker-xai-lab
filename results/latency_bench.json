@@ -1,0 +1,113 @@
+{
+  "config": {
+    "model_set": "2to6",
+    "equity_sims": 600,
+    "ev_sims": 250,
+    "rollout_n": 50,
+    "rollout_top": 2,
+    "rollout_tilt": true
+  },
+  "overall": {
+    "analysis_only": {
+      "n": 396,
+      "mean_ms": 338.1,
+      "median_ms": 228.3,
+      "p95_ms": 827.6,
+      "p99_ms": 964.4,
+      "max_ms": 1060.6,
+      "under_5s_rate": 1.0
+    },
+    "analysis_plus_template": {
+      "n": 396,
+      "mean_ms": 338.4,
+      "median_ms": 228.6,
+      "p95_ms": 828.0,
+      "p99_ms": 964.7,
+      "max_ms": 1060.9,
+      "under_5s_rate": 1.0
+    },
+    "llm_budget_at_p95_ms": 4172.0
+  },
+  "by_street": {
+    "preflop": {
+      "analysis_only": {
+        "n": 100,
+        "mean_ms": 78.9,
+        "median_ms": 77.0,
+        "p95_ms": 120.3,
+        "p99_ms": 137.3,
+        "max_ms": 146.0,
+        "under_5s_rate": 1.0
+      },
+      "analysis_plus_template": {
+        "n": 100,
+        "mean_ms": 79.2,
+        "median_ms": 77.2,
+        "p95_ms": 120.5,
+        "p99_ms": 137.7,
+        "max_ms": 146.3,
+        "under_5s_rate": 1.0
+      }
+    },
+    "flop": {
+      "analysis_only": {
+        "n": 100,
+        "mean_ms": 738.4,
+        "median_ms": 741.9,
+        "p95_ms": 927.5,
+        "p99_ms": 992.2,
+        "max_ms": 1060.6,
+        "under_5s_rate": 1.0
+      },
+      "analysis_plus_template": {
+        "n": 100,
+        "mean_ms": 738.7,
+        "median_ms": 742.1,
+        "p95_ms": 927.8,
+        "p99_ms": 992.5,
+        "max_ms": 1060.9,
+        "under_5s_rate": 1.0
+      }
+    },
+    "turn": {
+      "analysis_only": {
+        "n": 100,
+        "mean_ms": 371.5,
+        "median_ms": 359.2,
+        "p95_ms": 495.9,
+        "p99_ms": 753.4,
+        "max_ms": 1013.3,
+        "under_5s_rate": 1.0
+      },
+      "analysis_plus_template": {
+        "n": 100,
+        "mean_ms": 371.7,
+        "median_ms": 359.5,
+        "p95_ms": 496.2,
+        "p99_ms": 753.7,
+        "max_ms": 1015.2,
+        "under_5s_rate": 1.0
+      }
+    },
+    "river": {
+      "analysis_only": {
+        "n": 96,
+        "mean_ms": 156.4,
+        "median_ms": 158.6,
+        "p95_ms": 205.9,
+        "p99_ms": 239.7,
+        "max_ms": 318.4,
+        "under_5s_rate": 1.0
+      },
+      "analysis_plus_template": {
+        "n": 96,
+        "mean_ms": 156.6,
+        "median_ms": 158.8,
+        "p95_ms": 206.3,
+        "p99_ms": 240.0,
+        "max_ms": 318.7,
+        "under_5s_rate": 1.0
+      }
+    }
+  }
+}

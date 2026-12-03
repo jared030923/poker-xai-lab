@@ -13,9 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt \
-    psycopg[binary]>=3.1 \
-    prometheus-fastapi-instrumentator>=7.0
+RUN pip install --no-cache-dir -r requirements.txt
 
 # 루트의 모든 .py 파일(features.py 등) 및 프로젝트 디렉토리 전체 복사
 COPY . .

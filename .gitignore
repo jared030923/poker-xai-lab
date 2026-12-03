@@ -4,3 +4,5 @@ logs/
 .claude/
 *.pyc
 .env
+.env.local
+results/llm_cache/

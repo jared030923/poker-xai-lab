@@ -26,7 +26,7 @@
       "targets": [
         {
           "expr": "rate(http_request_duration_seconds_sum[1m]) / rate(http_request_duration_seconds_count[1m])",
-          "legendFormat": "Avg Latency (s)"
+          "legendFormat": "{{method}} {{handler}}"
         }
       ]
     }

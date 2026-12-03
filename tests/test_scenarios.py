@@ -290,6 +290,218 @@ def test_seat_stats_decay():
     assert b.profile(1, full=True) == a.profile(1)
 
 
+def test_info_level_0_omits_numbers_and_flags_fabrication():
+    """정보량 0단계는 계산 수치를 빼고, 미제공 승률·EV를 지어내면 has_fabrication=True로 잡는다."""
+    from engine.explain import build_facts
+    h = setup(["Kh", "Qh"], {})
+    h.act(1, "raise", 250)
+    for s in (2, 3, 4, 5):
+        h.act(s, "fold")
+    res = analyze(h, 0, ExperimentConfig(), HeuristicRangeModel(), random.Random(2))
+    f0 = build_facts(res, h.p(0).hole, h.board, 0, public_ctx={"position": "BB", "stack_bb": 99.0})
+    for forbidden in ("engine_ev_bb", "equity_pct", "pot_odds_pct", "actions", "opponents"):
+        assert forbidden not in f0, forbidden
+    ec = ExperimentConfig().explain.model_copy(update={"info_level": 0, "prompt_style": "free", "separate_opinion": False})
+    e = generate(res, h.p(0).hole, h.board, ec, verify)
+    assert e["verify"]["passed"], e["verify"]
+    fab = verify(f"결론: {f0['engine_action']}\n설명: 내 승률이 62.5%이고 EV가 +14.10BB라 유리하다.", f0, res)
+    assert not fab["passed"] and fab["has_fabrication"] and fab["fabricated_count"] >= 2, fab
+
+
+def test_verify_catches_bb_sign_flip_and_ignores_separated_opinion():
+    """BB 부호 반전(-5.50BB → +5.50BB)을 잡고, 분리된 '의견:' 줄은 엔진 충실도 검증에서 제외한다."""
+    f = {"engine_action": "폴드", "engine_action_kind": "fold", "engine_ev_bb": 0.0,
+         "equity_pct": 33.8, "pot_odds_pct": 30.0, "pot_bb": 10.0, "to_call_bb": 2.0,
+         "actions": [{"label": "콜 2.0BB", "ev_bb": -5.50}, {"label": "폴드", "ev_bb": 0.0}]}
+    bad_sign = "결론: 폴드\n근거 수치: 콜 EV +5.50BB\n설명: 콜의 기대값이 +5.50BB이지만 폴드한다."
+    v_bad = verify(bad_sign, f, {})
+    assert not v_bad["passed"] and "+5.50BB" in v_bad["unsupported"], v_bad
+    good_sep = ("결론: 폴드\n근거 수치: 콜 EV -5.50BB, 승률 33.8%, 필요 승률 30.0%\n"
+                "설명: 승률 33.8%가 필요 승률 30.0%보다 높지만 콜 EV -5.50BB라 폴드가 낫다.\n"
+                "의견: 내 개인 의견으로는 승률 55.0%를 가정해 콜도 고려할 수 있다.")
+    v_sep = verify(good_sep, f, {}, separate_opinion=True)
+    assert v_sep["passed"] and "55.0%" not in v_sep["unsupported"] and "55.0%" in v_sep["opinion_text"], v_sep
+
+
+def test_generate_retry_passes_verifier_feedback():
+    """재생성 시 직전 검증 실패 지적을 프롬프트에 붙여 재요청하고, attempt 0/1 모두 기록한다."""
+    h = setup(["Ah", "Kd"], {})
+    h.act(1, "raise", 250)
+    for s in (2, 3, 4, 5):
+        h.act(s, "fold")
+    res = analyze(h, 0, ExperimentConfig(), HeuristicRangeModel(), random.Random(2))
+    best_lab = next(a["label"] for a in res["actions"] if a["key"] == res["engine_action"])
+    seen_prompts = []
+
+    def mock_llm(system, user, timeout):
+        seen_prompts.append(user)
+        if len(seen_prompts) == 1:
+            return f"결론: {best_lab}\n근거 수치: 승률 88.8%\n설명: 88.8% 승률이다."
+        return f"결론: {best_lab}\n설명: 엔진 계산 결론에 따라 {best_lab}를 선택한다."
+
+    ec = ExperimentConfig().explain.model_copy(update={"generator": "llm", "max_retries": 2, "opinion_source": "none"})
+    out = generate(res, h.p(0).hole, h.board, ec, verify, llm_fn=mock_llm)
+    assert len(seen_prompts) == 2 and "88.8%" in seen_prompts[1] and "검증 실패 지적" in seen_prompts[1]
+    assert out["source"] == "llm" and len(out["log"]["attempts"]) == 2
+    assert not out["log"]["attempts"][0]["ok"] and out["log"]["attempts"][1]["ok"]
+
+
+def test_hand_snapshot_roundtrip_and_perturbation():
+    """Hand 스냅샷 직렬화/복원 왕복 및 교란 정합성 확인."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from build_llm_eval_set import deserialize_hand, perturb_analysis, serialize_hand
+    from engine.learned_models import SeatStats
+
+    h = setup(["Ah", "Kd"], {1: ["Qc", "Qs"]})
+    h.act(1, "raise", 250)
+    for s in (2, 3, 4, 5):
+        h.act(s, "fold")
+    ss = SeatStats()
+    ss.st[1] = [15, 5, 3, 4, 2, 4, 1, 4, 2]
+    snap = serialize_hand(h, ss)
+    h2, ss2 = deserialize_hand(snap)
+    assert h2.pot == h.pot and h2.board == h.board and h2.to_act == h.to_act and ss2.st[1][0] == 15
+    assert h2.legal(0) == h.legal(0)
+    res = analyze(h2, 0, ExperimentConfig(), HeuristicRangeModel(), random.Random(2))
+    adj = perturb_analysis(res, d_eq=-0.25, fold_scale=0.3)
+    assert adj is not None and adj["equity"] == round(max(0.0, res["equity"] - 0.25), 4)
+
+
+def test_parse_range_169_and_postflop_class_distribution():
+    """RQ1 레인지 표기 파서(TT+, AQs+, 77-99) 및 플롭 이후 9족보 → 1,326 조합 매핑."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from eval_rq1_llm import parse_postflop_classes, parse_range_169, postflop_classes_to_1326
+
+    w, ok = parse_range_169('{"range": ["QQ+", "AKs"]}')
+    assert ok and abs(w.sum() - 1.0) < 1e-9
+    # QQ(6)+KK(6)+AA(6)+AKs(4) = 22조합
+    assert (w > 0).sum() == 4
+    c9, ok2 = parse_postflop_classes('{"탑페어 이상": 60, "투페어": 40}')
+    assert ok2 and abs(c9.sum() - 1.0) < 1e-9
+    p1326 = postflop_classes_to_1326(c9, "Ah7d2c")
+    assert p1326.shape == (1326,) and abs(p1326.sum() - 1.0) < 1e-9
+
+
+def test_rq4_pair_classification_and_mcnemar():
+    """RQ4 쌍 분류(충돌/비충돌/제외) 및 McNemar 정확 검정 검증."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from eval_rq4 import classify_pair, mcnemar_paired
+
+    c1 = classify_pair("fold", "bet:0.5", "콜")
+    assert not c1["valid"]
+    c2 = classify_pair("fold", "bet:0.5", "폴드")
+    assert c2["valid"] and c2["conflict_side"] == "adj" and c2["non_conflict_side"] == "orig"
+    c3 = classify_pair("fold", "bet:0.5", "팟 50% 베팅")
+    assert c3["valid"] and c3["conflict_side"] == "orig"
+    m = mcnemar_paired([True] * 12 + [False] * 8, [True] * 2 + [False] * 18)
+    assert m["b_10"] == 10 and m["c_01"] == 0 and m["p_exact"] < 0.01, m
+
+
+def test_pokerbench_reconstruct_preflop_and_postflop():
+    """PokerBench 프리플롭·포스트플롭 재구성이 to_act=0·스트리트·팟 크기를 정확히 맞히는지 확인."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from eval_pokerbench import reconstruct_postflop, reconstruct_preflop
+    from engine.game import to_bb
+
+    pre_row = {
+        "prev_line": "UTG/2.0bb/BTN/call/SB/13.0bb/BB/allin/UTG/fold/BTN/fold",
+        "hero_pos": "SB",
+        "hero_holding": "KdKc",
+        "correct_decision": "call",
+    }
+    res_pre = reconstruct_preflop(pre_row)
+    assert res_pre is not None
+    h1, y1 = res_pre
+    assert h1.to_act == 0 and h1.street == "preflop" and y1 == "call" and to_bb(h1.pot) == 117.0
+
+    post_row = {
+        "preflop_action": "HJ/2.0bb/BB/call",
+        "board_flop": "Ks7h2d",
+        "board_turn": "Jc",
+        "board_river": "7c",
+        "postflop_action": "OOP_CHECK/IP_CHECK/dealcards/Jc/OOP_CHECK/IP_BET_5/OOP_RAISE_14/IP_CALL/dealcards/7c/OOP_CHECK",
+        "evaluation_at": "River",
+        "hero_position": "IP",
+        "holding": "8h8c",
+        "correct_decision": "Check",
+    }
+    res_post = reconstruct_postflop(post_row)
+    assert res_post is not None
+    h2, y2 = res_post
+    assert h2.to_act == 0 and h2.street == "river" and y2 == "check" and len(h2.board) == 5
+
+
+def test_bot_metrics_helper():
+    """봇 5클래스·3클래스 정확도 및 macro-F1 산출 함수 검증."""
+    import numpy as np
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from eval_bot_metrics import eval_all
+
+    y = np.array([0, 1, 2, 3, 4, 0, 1, 2])
+    st = np.array([0, 0, 1, 1, 2, 2, 3, 3])
+    res = eval_all(y, st, {"perfect": (y, None)})["perfect"]
+    assert res["all"]["accuracy"] == 1.0 and res["all"]["macro_f1"] == 1.0
+    assert res["all_3class"]["accuracy"] == 1.0 and res["all_3class"]["macro_f1"] == 1.0
+
+
+def test_call_llm_empty_base_url_uses_default():
+    """LLM_BASE_URL이 빈 문자열이어도 OpenAI 기본 URL로 폴백하는지 확인."""
+    import json
+    import os
+    import urllib.request
+    from engine.explain import call_llm
+
+    seen = {}
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+        def read(self):
+            return json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode()
+
+    orig_env = os.environ.get("LLM_BASE_URL")
+    orig_open = urllib.request.urlopen
+    try:
+        os.environ["LLM_BASE_URL"] = ""
+        def fake_open(req, timeout=None):
+            seen["url"] = req.full_url
+            return _Resp()
+        urllib.request.urlopen = fake_open
+        assert call_llm("sys", "usr", 1.0) == "ok"
+        assert seen["url"] == "https://api.openai.com/v1/chat/completions", seen
+    finally:
+        urllib.request.urlopen = orig_open
+        if orig_env is None:
+            os.environ.pop("LLM_BASE_URL", None)
+        else:
+            os.environ["LLM_BASE_URL"] = orig_env
+
+
+def test_session_log_disabled_skips_db():
+    """log.enabled=False면 DB save_event도 호출되지 않는지 확인."""
+    import engine.session as sess_mod
+
+    cfg = ExperimentConfig()
+    cfg.log.enabled = False
+    cfg.analysis.range_model = "rule"
+    cfg.analysis.fold_model = "rule"
+    cfg.bots.policy = "rule"
+    s = sess_mod.Session(cfg)
+
+    called = []
+    orig_save = sess_mod.save_event
+    try:
+        sess_mod.save_event = lambda rec: called.append(rec)
+        s._log({"type": "hand", "hand_no": 1})
+        assert called == [], called
+    finally:
+        sess_mod.save_event = orig_save
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

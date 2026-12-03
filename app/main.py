@@ -21,11 +21,17 @@ from engine.session import Session
 
 app = FastAPI(title="Poker XAI Lab", version="0.1.0")
 
-from app.db import init_db
-from prometheus_fastapi_instrumentator import Instrumentator
+try:
+    from app.db import init_db
+    init_db()
+except ImportError:
+    pass
 
-init_db()
-Instrumentator().instrument(app).expose(app)
+try:
+    from prometheus_fastapi_instrumentator import Instrumentator
+    Instrumentator().instrument(app).expose(app)
+except ImportError:
+    pass
 
 STATIC = Path(__file__).parent / "static"
 

@@ -1,0 +1,77 @@
+{
+  "n_decisions": 1000,
+  "rollouts_per_action": 80,
+  "elapsed_s": 513.8,
+  "all": {
+    "n": 1000,
+    "engine_ev_loss_bb": 1.5446,
+    "engine_ev_loss_ci95": 0.1601,
+    "potodds_ev_loss_bb": 2.2247,
+    "potodds_ev_loss_ci95": 0.2409,
+    "uniform_random_ev_loss_bb": 4.479,
+    "potodds_minus_engine_loss_bb": 0.6801,
+    "diff_ci95": 0.2217,
+    "engine_top1_rate": 0.396,
+    "potodds_top1_rate": 0.375,
+    "engine_kind_match_rate": 0.607,
+    "potodds_kind_match_rate": 0.442
+  },
+  "by_street": {
+    "preflop": {
+      "n": 320,
+      "engine_ev_loss_bb": 0.825,
+      "engine_ev_loss_ci95": 0.1409,
+      "potodds_ev_loss_bb": 0.8431,
+      "potodds_ev_loss_ci95": 0.1374,
+      "uniform_random_ev_loss_bb": 2.15,
+      "potodds_minus_engine_loss_bb": 0.0181,
+      "diff_ci95": 0.0785,
+      "engine_top1_rate": 0.4406,
+      "potodds_top1_rate": 0.4313,
+      "engine_kind_match_rate": 0.5469,
+      "potodds_kind_match_rate": 0.4313
+    },
+    "flop": {
+      "n": 320,
+      "engine_ev_loss_bb": 1.9992,
+      "engine_ev_loss_ci95": 0.3242,
+      "potodds_ev_loss_bb": 2.868,
+      "potodds_ev_loss_ci95": 0.4618,
+      "uniform_random_ev_loss_bb": 5.275,
+      "potodds_minus_engine_loss_bb": 0.8688,
+      "diff_ci95": 0.465,
+      "engine_top1_rate": 0.3469,
+      "potodds_top1_rate": 0.3312,
+      "engine_kind_match_rate": 0.6219,
+      "potodds_kind_match_rate": 0.4437
+    },
+    "turn": {
+      "n": 264,
+      "engine_ev_loss_bb": 1.8104,
+      "engine_ev_loss_ci95": 0.3435,
+      "potodds_ev_loss_bb": 2.6826,
+      "potodds_ev_loss_ci95": 0.511,
+      "uniform_random_ev_loss_bb": 5.8909,
+      "potodds_minus_engine_loss_bb": 0.8722,
+      "diff_ci95": 0.423,
+      "engine_top1_rate": 0.3902,
+      "potodds_top1_rate": 0.3561,
+      "engine_kind_match_rate": 0.6402,
+      "potodds_kind_match_rate": 0.4583
+    },
+    "river": {
+      "n": 96,
+      "engine_ev_loss_bb": 1.6967,
+      "engine_ev_loss_ci95": 0.6367,
+      "potodds_ev_loss_bb": 3.4263,
+      "potodds_ev_loss_ci95": 1.1729,
+      "uniform_random_ev_loss_bb": 5.706,
+      "potodds_minus_engine_loss_bb": 1.7296,
+      "diff_ci95": 1.1919,
+      "engine_top1_rate": 0.4271,
+      "potodds_top1_rate": 0.3854,
+      "engine_kind_match_rate": 0.6667,
+      "potodds_kind_match_rate": 0.4271
+    }
+  }
+}

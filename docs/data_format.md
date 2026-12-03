@@ -189,3 +189,16 @@ python scripts/split_handhq.py <DATASET>/processed                              
 **주의**
 - 범위 표의 한 줄은 "이 상황에서 이 행동을 한 사람 → 실제 패"다. 같은 사람이 한 판에서 여러 번 행동하면 여러 줄이 된다.
 - 보드와 합친 족보(메이드 핸드·드로우) 특징은 아직 없다. 봇에 필요하면 `engine/strength.classify`로 추가한다.
+
+---
+
+## LLM 실험용 고정 평가셋 · 캐시 (`results/`)
+
+`DATASET/`이 없는 팀원 PC에서도 LLM 실험(RQ1~RQ4)을 바로 실행할 수 있도록 저장소 `results/`에 경량 JSONL로 저장한다(`build_llm_eval_set.py`, `eval_rq1_llm.py --extract`).
+
+| 파일 | 규모 | 생성 스크립트 | 주요 필드 |
+|---|---|---|---|
+| `eval_set_rq1_1000.jsonl` | 1,000줄 (스트리트당 250) | `eval_rq1_llm.py --extract` | `row_idx`(원본 `pluribus_eval.npz` 행 번호), `hand_id`, `street`, `position`, `board`, `stack_bb`, `pot_bb`, `to_call_bb`, `history`, `action`, `amount_bb`, `size_pot` (홀카드 제외) |
+| `eval_set_rq3.jsonl` | 1,000건 (스트리트당 250, `cf_changed=291`) | `build_llm_eval_set.py` | `id`, `street`, `hero_cards`, `board`, `public_ctx`, `legal_labels`, `analysis`(13×13 `grid` 제외 경량화), `counterfactual`(`d_equity`, `fold_scale`, `engine_changed`, `analysis`) |
+| `eval_set_rq4_pairs.jsonl` | 1,200쌍 (pre 420 / flop 420 / turn 264 / river 96) | `build_llm_eval_set.py` | `id`, `street`, `hero_cards`, `board`, `public_ctx`, `legal_labels`, `orig`, `adj`(단일 교란 후 결론 변경 출력), `perturbation`, `hand_snap`(이견 EV 롤아웃 복원용 `Hand`·`SeatStats`) |
+| `llm_cache/<model>.jsonl` | 누적 (`.gitignore` 제외) | `engine/llm_client.py` | `key`(sha256: model+temperature+system+user), `model`, `text`, `latency_s`, `prompt_tokens`, `completion_tokens` |

@@ -377,8 +377,8 @@ const SCHEMA = [
   ]],
   ["설명 (④~⑤)", "LLM 사용 시 서버 환경변수 LLM_BASE_URL · LLM_API_KEY · LLM_MODEL 필요", [
     ["explain.generator", "생성기", "select", [["template", "template (계산값 기반)"], ["llm", "llm (OpenAI 호환 API)"]]],
-    ["explain.prompt_style", "프롬프트 방식 (RQ3)", "select", [["basic", "basic"], ["numbers_first", "numbers_first"], ["step_by_step", "step_by_step"], ["json", "json"]]],
-    ["explain.info_level", "정보량 (RQ3)", "select", [[1, "1단계"], [2, "2단계"], [3, "3단계"]]],
+    ["explain.prompt_style", "프롬프트 방식 (RQ3)", "select", [["free", "free (기본 자연어)"], ["basic", "basic (구조화)"], ["numbers_first", "numbers_first"], ["step_by_step", "step_by_step"], ["json", "json"]]],
+    ["explain.info_level", "정보량 (RQ3)", "select", [[0, "0단계 (상황+결론만)"], [1, "1단계"], [2, "2단계"], [3, "3단계"]]],
     ["explain.separate_opinion", "엔진 설명 / LLM 의견 분리 (RQ4)", "bool"],
     ["explain.opinion_source", "LLM 자체 판단 출처", "select", [["potodds", "팟오즈 기준선"], ["llm", "LLM에 별도 질의"], ["none", "사용 안 함"]]],
     ["explain.llm_timeout_s", "LLM 제한 시간 (초)", "num"], ["explain.max_retries", "검증 실패 시 재생성 횟수", "num"],

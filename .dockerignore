@@ -1,0 +1,9 @@
+.env
+.env.*
+.git/
+.venv/
+.claude/
+__pycache__/
+*.pyc
+logs/
+results/
