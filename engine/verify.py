@@ -11,6 +11,7 @@ import json
 import re
 
 from .explain import parse_sections
+from .llm_client import strip_think_blocks
 
 NUM_RE = re.compile(r"([+-]?\d+(?:\.\d+)?)\s*(%|BB|bb)")
 EV_CMP_RE = re.compile(r"EV\s*([+-]?\d+(?:\.\d+)?)\s*BB보다[^\n]{0,80}?EV\s*([+-]?\d+(?:\.\d+)?)\s*BB가\s*높")
@@ -82,9 +83,11 @@ def verify(
     text: str,
     facts: dict,
     analysis: dict,
-    tol: float = 1.0,
+    tol: float = 0.5,
     separate_opinion: bool = False,
+    tol_bb: float = 0.1,
 ) -> dict:
+    text, _ = strip_think_blocks(text or "")
     sec = parse_sections(text)
     opinion_text = sec.get("의견", "")
     check_text = _strip_opinion(text, sec) if (separate_opinion or opinion_text) else text
@@ -98,8 +101,8 @@ def verify(
         if unit == "%":
             ok = any(abs(val - x) <= tol for x in pool)
         else:
-            # BB 단위는 부호(±)를 포함해 검증해 -3.09BB ↔ +3.09BB 부호 반전을 잡아낸다
-            ok = any(abs(val - x) <= tol for x in pool)
+            # BB 단위는 부호(±)와 전용 오차(tol_bb)로 검증한다
+            ok = any(abs(val - x) <= tol_bb for x in pool)
         if ok:
             matched += 1
         else:

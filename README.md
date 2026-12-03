@@ -22,9 +22,16 @@ python -m venv .venv
 .venv/bin/python -m uvicorn app.main:app --port 8000   # → http://localhost:8000
 ```
 
+Docker Compose 실행 (웹 서비스 + PostgreSQL DB + Nginx + Prometheus + Grafana 통합):
+
+```bash
+cp .env.example .env                           # 필요 시 DB/Grafana 비밀번호·LLM 키 수정
+docker compose up -d --build                   # 서비스: http://localhost · Prometheus: http://127.0.0.1:9090 · Grafana: http://127.0.0.1:3000
+```
+
 외부 서비스 불필요 (LLM 설명은 선택).
 
-LLM 설명을 쓰려면 OpenAI 호환 API 환경변수를 지정하고 설정에서 `생성기 = llm` 으로 바꾼다.
+LLM 설명을 쓰려면 OpenAI 호환 API 환경변수(`LLM_PROFILE` 또는 `LLM_BASE_URL`·`LLM_API_KEY`·`LLM_MODEL`)를 지정하고 설정에서 `생성기 = llm` 으로 바꾼다.
 
 ```bash
 export LLM_BASE_URL=https://api.openai.com/v1     # Ollama: http://localhost:11434/v1, vLLM 등 가능
@@ -73,7 +80,7 @@ API가 실패하거나 제한 시간(기본 5초)을 넘으면 계산값으로 �
 | | `info_level` | RQ3 정보량 0(상황+결론만) / 1(+EV) / 2(+승률·팟오즈·폴드확률) / 3(+상대 범위 요약) |
 | | `separate_opinion` | RQ4 엔진 설명과 LLM 의견 분리 여부 |
 | | `opinion_source` | LLM 자체 판단: `potodds`(기준선 대용) / `llm`(별도 질의) / `none` |
-| | `llm_timeout_s`, `max_retries`, `number_tolerance_pp` | 지연 시 대체, 검증 실패 시 재생성, 수치 허용 오차 |
+| | `llm_timeout_s`, `max_retries`, `number_tolerance_pp`, `number_tolerance_bb` | 지연 시 대체, 검증 실패 시 재생성, %p·BB 분리 허용 오차(기본 0.5%p / 0.1BB) |
 | mode | `play_mode`, `show_range/equity/ev/explanation` | 실시간/사후 검증, 표시 항목 |
 | log | `enabled`, `dir` | JSONL 로그 |
 
@@ -101,24 +108,25 @@ python scripts/simulate.py --hands 300 --policies engine,potodds \
 
 ### 배치 LLM 실험 (RQ1~RQ4, `DATASET/` 없이 팀원 PC에서도 실행 가능)
 
-OpenAI 호환 API(상용 API, Gemini, Groq, 로컬 Ollama/vLLM 등)를 `--base-url`, `--model`, `--api-key`로 지정해 실행한다. 모든 호출은 `results/llm_cache/`에 캐시되어 중단 후 재실행 시 이어서 동작한다. 먼저 `--limit 30` 파일럿으로 출력 형식을 확인한 뒤 본 실험을 실행한다.
+OpenAI 호환 API(`config/llm_profiles.yaml` 프로필 또는 `--base-url`, `--model`, `--api-key`)로 지정해 실행한다. 모든 호출은 접속 주소와 요청 설정 전체 해시 기준으로 `results/llm_cache/`에 캐시되어 중단 후 재실행 시 이어서 동작한다. 먼저 `--limit 5`–`30` 파일럿으로 오류·응답 형식을 확인한 뒤 본 실험을 실행한다.
 
 ```bash
-# 예시: 로컬 Ollama (qwen2.5:7b) / Gemini·Groq는 해당 OpenAI 호환 --base-url 및 키 지정
+# 모델 프로필 예시: gpt6_luna (OPENAI_API_KEY 필요) / qwen35_ollama (로컬 ollama pull qwen3.5:9b)
 # 1) RQ3 설명 충실도 (results/eval_set_rq3.jsonl 1,000건) + 수동 채점표 100개 추출/집계
-python scripts/eval_rq3.py --base-url http://localhost:11434/v1 --model qwen2.5:7b --api-key ollama --tag qwen7b
-python scripts/eval_rq3.py --export-human results/rq3_human_eval_100.csv --input results/rq3_qwen7b.jsonl
+python scripts/eval_rq3.py --profile gpt6_luna --tag gpt6_luna
+python scripts/eval_rq3.py --profile qwen35_ollama --tag qwen35_9b
+python scripts/eval_rq3.py --export-human results/rq3_human_eval_100.csv --input results/rq3_qwen35_9b.jsonl
 python scripts/eval_rq3.py --score-human results/rq3_human_eval_100_filled.csv
 
 # 2) RQ4 판단 충돌 (results/eval_set_rq4_pairs.jsonl 1,200후보 쌍 → McNemar 검정 + 이견 EV 롤아웃)
-python scripts/eval_rq4.py --base-url http://localhost:11434/v1 --model qwen2.5:7b --api-key ollama --tag qwen7b
+python scripts/eval_rq4.py --profile qwen35_ollama --tag qwen35_9b
 
 # 3) RQ1 LLM 단독 기준선 (추론은 어느 PC에서나 가능, 최종 --score만 DATASET 보유 PC에서 실행)
-python scripts/eval_rq1_llm.py --infer --base-url http://localhost:11434/v1 --model qwen2.5:7b --api-key ollama --tag qwen7b
-python scripts/eval_rq1_llm.py --score --data ../DATASET/processed --preds results/rq1_llm_preds_qwen7b.jsonl
+python scripts/eval_rq1_llm.py --infer --profile qwen35_ollama --tag qwen35_9b
+python scripts/eval_rq1_llm.py --score --data ../DATASET/processed --preds results/rq1_llm_preds_qwen35_9b.jsonl
 
 # 4) RQ2 LLM 단독 기준선 (2,000핸드, simulate.py와 동일 시드 짝지은 비교)
-python scripts/eval_rq2_llm.py --hands 2000 --base-url http://localhost:11434/v1 --model qwen2.5:7b --api-key ollama --tag qwen7b
+python scripts/eval_rq2_llm.py --hands 2000 --profile qwen35_ollama --tag qwen35_9b
 ```
 (무료 API 분할 실행 시 `--start`, `--limit`, `--rpm` 옵션을 사용하고, `engine.llm_client.merge_caches`로 캐시를 합칠 수 있다.)
 

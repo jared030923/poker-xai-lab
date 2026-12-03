@@ -1,0 +1,38 @@
+# 배치 LLM 평가용 모델 프로필 (CLI 옵션으로 모든 항목 덮어쓰기 가능)
+gpt6_luna:
+  base_url: https://api.openai.com/v1
+  api_key_env: OPENAI_API_KEY
+  model: gpt-6-luna            # OpenAI 콘솔 실제 모델 ID 확인 후 필요 시 --model로 지정
+  max_tokens_param: max_completion_tokens
+  temperature: null            # 추론 계열 호환성 (파일럿 확인 후 조정 가능)
+  max_tokens: 512
+  timeout: 30.0
+  workers: 6
+  extra_body:
+    reasoning_effort: none
+
+qwen35_ollama:
+  base_url: http://localhost:11434/v1
+  api_key: ollama
+  model: qwen3.5:9b
+  max_tokens_param: max_tokens
+  temperature: 0.2
+  max_tokens: 512
+  timeout: 120.0
+  workers: 1
+  max_retries: 1
+  extra_body:
+    reasoning_effort: none     # Ollama OpenAI 호환(/v1) Qwen3.5 생각 모드 비활성화
+
+qwen35_openrouter:
+  base_url: https://openrouter.ai/api/v1
+  api_key_env: OPENROUTER_API_KEY
+  model: qwen/qwen3.5-9b
+  max_tokens_param: max_tokens
+  temperature: 0.2
+  max_tokens: 512
+  timeout: 45.0
+  workers: 6
+  extra_body:
+    reasoning:
+      enabled: false

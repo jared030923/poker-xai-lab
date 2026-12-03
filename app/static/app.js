@@ -382,7 +382,8 @@ const SCHEMA = [
     ["explain.separate_opinion", "엔진 설명 / LLM 의견 분리 (RQ4)", "bool"],
     ["explain.opinion_source", "LLM 자체 판단 출처", "select", [["potodds", "팟오즈 기준선"], ["llm", "LLM에 별도 질의"], ["none", "사용 안 함"]]],
     ["explain.llm_timeout_s", "LLM 제한 시간 (초)", "num"], ["explain.max_retries", "검증 실패 시 재생성 횟수", "num"],
-    ["explain.number_tolerance_pp", "수치 검증 허용 오차", "num"],
+    ["explain.number_tolerance_pp", "수치 검증 허용 오차 (%p)", "num"],
+    ["explain.number_tolerance_bb", "수치 검증 허용 오차 (BB)", "num"],
   ]],
   ["로그", "결정 지점·핸드·설명 평가를 JSONL로 저장", [["log.enabled", "로그 저장", "bool"]]],
 ];

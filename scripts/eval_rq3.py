@@ -32,12 +32,14 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+from scipy.stats import binomtest, chi2
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from engine.config import ROOT, ExplainCfg  # noqa: E402
 from engine.ev_engine import _kind_of  # noqa: E402
 from engine.explain import build_facts, build_prompt, generate  # noqa: E402
-from engine.llm_client import add_llm_args, client_from_args, run_batch, safe_model_tag  # noqa: E402
+from engine.llm_client import FailFastError, add_llm_args, client_from_args, run_batch, safe_model_tag  # noqa: E402
 from engine.verify import verify  # noqa: E402
 
 
@@ -90,6 +92,72 @@ def _run_llm_explain(item: dict, cfg_exp: ExplainCfg, llm_fn) -> dict:
         "latency_s": round(sum(a.get("latency_s", 0.0) for a in atts), 3),
         "attempt0_passed": bool(atts[0].get("ok")),
     }
+
+
+def mcnemar_paired(a_vals: list[bool], b_vals: list[bool]) -> dict:
+    """짝지은 이진 결과(a_vals, b_vals)에 대한 McNemar 정확 검정(양측) 및 연속성 보정 χ²."""
+    assert len(a_vals) == len(b_vals)
+    n = len(a_vals)
+    if n == 0:
+        return {"n": 0}
+    b10 = sum(1 for a, b in zip(a_vals, b_vals) if a and not b)
+    c01 = sum(1 for a, b in zip(a_vals, b_vals) if not a and b)
+    disc = b10 + c01
+    p_exact = float(binomtest(min(b10, c01), disc, 0.5).pvalue) if disc > 0 else 1.0
+    stat = ((abs(b10 - c01) - 1) ** 2) / disc if disc > 0 and abs(b10 - c01) >= 1 else 0.0
+    p_chi2 = float(chi2.sf(stat, 1)) if disc > 0 else 1.0
+    ra = sum(a_vals) / n
+    rb = sum(b_vals) / n
+    return {
+        "n": n,
+        "rate_a": round(ra, 4),
+        "rate_b": round(rb, 4),
+        "diff": round(ra - rb, 4),
+        "b_10": b10,
+        "c_01": c01,
+        "p_exact": round(p_exact, 6),
+        "chi2_cc": round(stat, 4),
+        "p_chi2": round(p_chi2, 6),
+    }
+
+
+def paired_condition_tests(records: list[dict]) -> dict:
+    """동일 결정 지점에서 프롬프트·정보량 조건 쌍 간 McNemar + Bonferroni 검정."""
+    pairs = [
+        ("structured_vs_free", "structured", "free"),
+        ("separate_vs_structured", "separate", "structured"),
+        ("verify_regen_vs_separate", "verify_regen", "separate"),
+        ("verify_regen_vs_free", "verify_regen", "free"),
+        ("info2_vs_info0", "info2", "info0"),
+        ("info3_vs_info2", "structured", "info2"),
+        ("info3_vs_info0", "structured", "info0"),
+    ]
+    out: dict[str, dict] = {}
+    all_tests: list[dict] = []
+    for label, ka, kb in pairs:
+        fa, fb, ha, hb = [], [], [], []
+        for r in records:
+            ca, cb = r.get(ka), r.get(kb)
+            if not ca or not cb or ca.get("api_error") or cb.get("api_error"):
+                continue
+            va, vb = ca.get("verify"), cb.get("verify")
+            if not va or not vb:
+                continue
+            fa.append(bool(va["faithful"]))
+            fb.append(bool(vb["faithful"]))
+            ha.append(bool(va["has_fabrication"]))
+            hb.append(bool(vb["has_fabrication"]))
+        tf = mcnemar_paired(fa, fb)
+        th = mcnemar_paired(ha, hb)
+        out[label] = {"faithful": tf, "has_fabrication": th}
+        if "p_exact" in tf:
+            all_tests.append(tf)
+        if "p_exact" in th:
+            all_tests.append(th)
+    m_bonf = max(1, len(all_tests))
+    for t in all_tests:
+        t["p_bonferroni"] = round(min(1.0, t["p_exact"] * m_bonf), 6)
+    return out
 
 
 def summarize_condition(rows: list[dict], key: str) -> dict:
@@ -153,7 +221,7 @@ def export_human_csv(jsonl_path: Path, eval_set_path: Path, out_csv: Path, n_sam
         w = csv.writer(f)
         w.writerow([
             "id", "street", "condition", "engine_action", "facts_json", "llm_text",
-            "auto_passed", "auto_unsupported", "auto_logic_issues",
+            "auto_passed", "auto_unsupported", "auto_logic_issues", "grading_guide",
             "human_number_ok", "human_logic_ok", "human_conclusion_ok", "human_notes",
         ])
         for r, cond, c in picked:
@@ -165,6 +233,7 @@ def export_human_csv(jsonl_path: Path, eval_set_path: Path, out_csv: Path, n_sam
                 r["id"], r["street"], cond, facts["engine_action"],
                 json.dumps(facts, ensure_ascii=False), c["text"],
                 int(bool(v["passed"])), "|".join(v["unsupported"]), "|".join(v["logic_issues"]),
+                "단위 없는 숫자(예: 0.58, 3.2 빅블라인드) 오류 및 다른 행동의 EV 오인용이 있으면 human_number_ok=0",
                 "", "", "", "",
             ])
     print(f"수동 채점표 저장 완료: {out_csv} ({len(picked)}개)")
@@ -312,6 +381,7 @@ def main():
         "elapsed_s": round(time.time() - t0, 1),
         "client": client.summary(),
         "conditions": {k: summarize_condition(records, k) for k in cfgs},
+        "paired_tests": paired_condition_tests(records),
         "counterfactual": {
             "n_valid": len(cf_valid),
             "consistency_rate": round(cf_ok / len(cf_valid), 4) if cf_valid else None,

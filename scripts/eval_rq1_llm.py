@@ -31,7 +31,7 @@ from build_range_eval import EPS, NCOMBO, cards, hand_rows, load as load_eval, s
 from build_tables import rows  # noqa: E402
 from engine.config import ROOT  # noqa: E402
 from engine.fasteval import board_classes  # noqa: E402
-from engine.llm_client import add_llm_args, client_from_args, run_batch, safe_model_tag  # noqa: E402
+from engine.llm_client import FailFastError, add_llm_args, client_from_args, run_batch, safe_model_tag  # noqa: E402
 from engine.range_model import grid_labels  # noqa: E402
 from engine.strength import MADE_CLASSES  # noqa: E402
 from features import ACTIONS, POS, STREETS  # noqa: E402
@@ -309,6 +309,8 @@ def run_infer(args):
         sys_msg, user = _build_rq1_prompt(item)
         try:
             raw = client.chat(sys_msg, user, timeout=args.timeout)
+        except FailFastError:
+            raise
         except Exception as e:
             return {"row_idx": item["row_idx"], "street": item["street"], "api_error": str(e), "format_ok": False}
         if item["street"] == "preflop":

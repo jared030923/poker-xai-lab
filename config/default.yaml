@@ -52,7 +52,8 @@ explain:
   opinion_source: potodds      # potodds | llm | none
   llm_timeout_s: 5.0           # 초과 시 템플릿 설명으로 대체
   max_retries: 2               # 검증 실패 시 재생성 횟수
-  number_tolerance_pp: 1.0     # 수치 검증 허용 오차
+  number_tolerance_pp: 0.5     # % 수치 검증 허용 오차 (%p)
+  number_tolerance_bb: 0.1     # BB 수치 검증 허용 오차 (BB)
 
 mode:
   play_mode: realtime          # realtime(실시간 분석) | review(사후 검증: 플레이 중 힌트 없음)
