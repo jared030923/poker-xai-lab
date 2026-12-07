@@ -19,13 +19,14 @@
 - 변경:
   - `engine/explain.py`, `engine/verify.py`: 수동 채점 100건으로 규명된 오탐 원인 4가지(유니코드 마이너스 `−`, 인라인 `결론:` 파싱, 0이 아닌 두 행동 EV 차·동일 상대 족보 합·여집합 % 파생 수치, 절 경계 팟오즈 정규식) 수정(검증기 v2).
   - `scripts/eval_rq3.py`: 블라인드 수동 채점표(`--blind`, `facts_summary`, `*_key.csv` 분리) 및 다중 파일 `--score-human` 집계 지원.
-  - `scripts/make_report_charts.py`, `scripts/build_final_report_docx.py`: 차트 7종 및 RQ1~RQ4 LLM·수동 검증 v1→v2 수치 전체 반영, 테스트 개수 `33종` 현행화.
-  - `tests/test_scenarios.py`, `docs/report_notes.md`: v2 회귀 테스트(`test_verify_v2_fixes_and_no_sign_masking`) 추가(총 33개) 및 연구 진행 노트 최신화.
+  - `scripts/make_report_charts.py`, `scripts/build_final_report_docx.py`: 차트 7종 및 RQ1~RQ4 LLM·수동 검증 v1→v2 수치 전체 반영, 테스트 개수 `33종` 현행화, 피드백(A1–D + RQ3 McNemar·Bonferroni 해석·수동 100건 층화 추출 표기·temperature/실행 간 변동 한계·그림 7(a) 세로축 85% 시작·근사 합산값 2.87초) 및 3.1절 요약표·5.2/6.2절 맥락 보강 반영.
+  - `README.md`, `docs/overview.md`, `docs/report_notes.md`: 과거 설계 문구(`qwen2.5:7b`, `롤아웃으로 교체 예정`, `남은 것: LLM 단독 기준선`, 경량 인프라 불일치) 현행화 및 규칙 봇 절대 All-in EV(`+78.1 ±14.8 bb/100`) 보강.
+  - `tests/test_scenarios.py`: v2 회귀 테스트(`test_verify_v2_fixes_and_no_sign_masking`) 추가(총 33개).
 - 확인:
-  - `python tests/test_scenarios.py` (33/33 통과), `python scripts/rescore_verify_v2.py`, `python scripts/make_report_charts.py`, `python scripts/build_final_report_docx.py`, `python -m compileall -q engine scripts tests` 모두 통과.
-  - 주요 수치: RQ1-LLM GPT −16.9% / Qwen −32.1%(동일 표본 MLP +9.4%), RQ2-LLM All-in EV GPT −16.9 / Qwen −321.3 bb/100(엔진 +78.0, vs GPT +94.9 ±67.0 유의 우위), 수동 채점 100건 v1→v2 일치율 56.0%→87.0%(GPT 96.0%, FP 39→2건), RQ4 이견 EV 정답률 GPT 38.1%(−1.47BB) / Qwen 31.5%(−1.98BB).
+  - `python tests/test_scenarios.py` (33/33 통과), `python scripts/rescore_verify_v2.py`, `python scripts/make_report_charts.py`, `python scripts/build_final_report_docx.py`, `python -m compileall -q app engine scripts tests` 및 보고서·문서·JSON 정합성 전수 감사 모두 통과.
+  - 주요 수치: RQ1-LLM GPT −16.9% / Qwen −32.1%(동일 표본 MLP +9.4%), RQ2-LLM All-in EV GPT −16.91 / Qwen −321.27 bb/100(엔진 +78.0, vs GPT +94.9 ±67.0 유의 우위), 수동 채점 100건 사람 충실률 86%(GPT 94%·Qwen 78%) 및 v1→v2 일치율 56.0%→87.0%(표본 내, FP 39→2건, v2 재현율 21.4%), RQ4 가설 전반부 미지지·후반부 GPT만 유의(`p=0.000061`, Qwen `p=0.146`)·이견 EV 정답률 GPT 38.1%(−1.47BB) / Qwen 31.5%(−1.98BB).
 - 남은 일 / 주의:
-  - 최종 보고서 표지 기본 정보 표(팀명·지도교수 성함·역할 매칭)만 Word에서 확인 후 제출. (v1 요약 JSON과 v2 요약 JSON 모두 보존되어 있음.)
+  - 최종 보고서 및 문서/차트 반영·검증 모두 완료(지도교수 칸은 해당 없음으로 공란 유지). (v1 요약 JSON과 v2 요약 JSON 모두 보존되어 있음.)
 
 ## 2026-12-03 · 장승우 · LLM 평가 클라이언트·프로필·검증기 오차 분리·RQ3 McNemar·보안 보완 (PR #2)
 - 추가:

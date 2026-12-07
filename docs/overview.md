@@ -27,9 +27,9 @@
 | ① 범위 모델 | `engine/range_model.py` `RangeModel.estimate` | 학습 모델이 기본값 (`engine/learned_models.py`, 규칙 기반도 선택 가능) |
 | ② 승률 | `engine/equity.py` | 계산 |
 | ③ 폴드 모델 | `engine/ev_engine.py` `FoldModel.respond` | 학습 모델이 기본값 (`engine/learned_models.py`, 규칙 기반도 선택 가능) |
-| ④ EV 엔진 | `engine/ev_engine.py` `analyze` | 이후 스트리트는 근사 → 롤아웃으로 교체 예정 |
-| ⑤ LLM 설명·검증 | `engine/explain.py`, `engine/verify.py` | 동작함 |
-| 봇 | `engine/bots.py` (규칙), `engine/learned_models.py` `LearnedBot` (학습) | 둘 다 동작함. 설정 `bots.policy`로 고름, 기본값 규칙 |
+| ④ EV 엔진 | `engine/ev_engine.py` `analyze` | 플롭 이후 50회 롤아웃 + 좌석 실시간 성향 맞춤(`seat_tilt`) 적용 완료 |
+| ⑤ LLM 설명·검증 | `engine/explain.py`, `engine/verify.py` | 동작함 (검증기 v2 적용 완료) |
+| 봇 | `engine/bots.py` (규칙), `engine/learned_models.py` `LearnedBot` (학습) | 둘 다 동작함. 설정 `bots.policy`로 고름, 기본값 `learned` |
 
 ## 2. 연구 질문(RQ)과 부품
 
@@ -46,7 +46,7 @@
 |---|---|---|---|---|---|
 | ① 범위 | 이렇게 행동한 사람은 무슨 패일까? | 실제 패 (169종류) | HandHQ train 쇼다운 줄 | HandHQ val, Pluribus `range_calib`로 보정 | Pluribus `rq1_eval` |
 | ③ 폴드 | 이 크기 베팅에 접을까? | 폴드 1 / 아니면 0 | HandHQ train 베팅 마주한 줄 | HandHQ val | HandHQ test |
-| 봇 | 프로라면 여기서 뭘 할까? | 프로의 실제 행동 | Pluribus `bot_train` 프로 줄 (holdout 800핸드 제외) | 핸드 단위 5조각 교차 검증 (팀 확인 필요) | `pluribus_bot_holdout` 800핸드, RQ2 시뮬레이션 |
+| 봇 | 프로라면 여기서 뭘 할까? | 프로의 실제 행동 | Pluribus `bot_train` 프로 줄 (holdout 800핸드 제외) | 핸드 단위 5조각 교차 검증 (완료) | `pluribus_bot_holdout` 800핸드, RQ2 시뮬레이션 |
 
 ## 4. 데이터 흐름
 

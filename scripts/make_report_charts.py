@@ -1,7 +1,7 @@
-"""보고서·발표용 PNG 차트 5종 생성기.
+"""보고서·발표용 PNG 차트 7종 생성기.
 
 결과 JSON(DATASET/models/rq1_eval_report.json, results/*.json)과 report_notes.md의
-검증된 실험 수치를 바탕으로 results/charts/fig1~fig5.png 를 생성한다.
+검증된 실험 수치를 바탕으로 results/charts/fig1~fig7.png 를 생성한다.
 
 사용:
   python scripts/make_report_charts.py
@@ -65,7 +65,7 @@ def fig1_rq1_range_mse(out_dir: Path):
     r1 = ax1.bar(x - w / 2, pre_vals, w, label="보정 전 (HandHQ MLP)", color=LGRAY, edgecolor="#4D5B66", linewidth=0.6)
     r2 = ax1.bar(x + w / 2, fin_vals, w, label="최종 앙상블 (Pluribus 보정)", color=NAVY, edgecolor="#12314D", linewidth=0.6)
     ax1.axhspan(11.6, 14.3, color=TEAL, alpha=0.14, label="이론 상한 (봇 세계 베이즈: 11.6~14.3%)")
-    ax1.axhline(15.0, color=CORAL, linestyle="--", linewidth=1.2, label="기획서 목표선 (15.0%)")
+    ax1.axhline(15.0, color=CORAL, linestyle="--", linewidth=1.2, label="계획서 목표선 (15.0%)")
     ax1.errorbar(x[0] + w / 2, fin_vals[0], yerr=[[fin_vals[0] - ci[0]], [ci[1] - fin_vals[0]]],
                  fmt="none", ecolor="#111111", elinewidth=1.4, capsize=4, zorder=5)
     _label_bars(ax1, r1, "{:.1f}%", dy=0.35, fontsize=8)
@@ -256,7 +256,7 @@ def fig4_bot_and_latency(out_dir: Path):
     ax2.set_xticks(x2); ax2.set_xticklabels(l_labels, fontsize=8.3)
     ax2.set_ylabel("응답 시간 (ms ↓)")
     ax2.set_ylim(0, 5600)
-    ax2.set_title("(b) 한 턴 엔진+설명 생성 응답 시간 (전체 p95 = 828ms)")
+    ax2.set_title("(b) 한 턴 엔진+템플릿 응답 시간 (벤치마크 396건, p95 = 828ms)")
     ax2.grid(axis="y", linestyle=":", alpha=0.5)
     ax2.legend(loc="center right", fontsize=7.8, frameon=True)
 
@@ -414,7 +414,7 @@ def fig7_rq3_rq4_and_human_v2(out_dir: Path):
     ax1.set_xticks(x1); ax1.set_xticklabels(c_labels, fontsize=8.3)
     ax1.set_ylabel("설명 충실률 (% ↑)")
     ax1.set_ylim(85, 104.5)
-    ax1.set_title("(a) RQ3 조건별 설명 충실률 (검증기 v2, n=1,000)")
+    ax1.set_title("(a) RQ3 조건별 설명 충실률 (v2 자동 검증 상한, n=1,000 · 세로축 85% 시작)")
     ax1.grid(axis="y", linestyle=":", alpha=0.5)
     ax1.legend(loc="lower right", fontsize=8.2, frameon=True)
 
@@ -438,18 +438,21 @@ def fig7_rq3_rq4_and_human_v2(out_dir: Path):
     g_dis = g_rq4["dissent_ev_accuracy"]
     q_dis = q_rq4["dissent_ev_accuracy"]
     fp1, fp2 = hm["overall"]["v1"]["error_fp"], hm["overall"]["v2"]["error_fp"]
+    tp2 = hm["overall"]["v2"]["error_tp"]
+    fn2 = hm["overall"]["v2"]["error_fn"]
+    h_pass = hm["overall"]["v2"]["human_pass_rate"] * 100
     ax2.text(
-        0.5, 0.14,
-        f"오탐(FP) {fp1}→{fp2}건 (−95%)\n"
+        0.5, 0.16,
+        f"오탐(FP) {fp1}→{fp2}건 (−95%) · 사람 충실 {h_pass:.0f}% · v2 불충실 검출 {tp2}/{tp2+fn2}건({tp2/(tp2+fn2)*100:.1f}%)\n"
         f"RQ4 이견 EV 정답률: GPT {g_dis['llm_better_rate']*100:.1f}% ({g_dis['mean_ev_diff_bb']:+.2f}BB) / "
         f"Qwen {q_dis['llm_better_rate']*100:.1f}% ({q_dis['mean_ev_diff_bb']:+.2f}BB)",
-        transform=ax2.transAxes, ha="center", va="center", fontsize=7.8, fontweight="bold",
+        transform=ax2.transAxes, ha="center", va="center", fontsize=7.5, fontweight="bold",
         bbox={"boxstyle": "round,pad=0.35", "fc": "#EEF7F1", "ec": TEAL},
     )
     ax2.set_xticks(x2); ax2.set_xticklabels(groups, fontsize=8.6)
     ax2.set_ylabel("사람 채점 대비 일치율 (% ↑)")
-    ax2.set_ylim(0, 112)
-    ax2.set_title("(b) 수동 채점 100건 기준 자동 검증기 v1→v2 개선")
+    ax2.set_ylim(0, 114)
+    ax2.set_title("(b) 수동 채점 100건 기준 검증기 v1→v2 일치율 (표본 내)")
     ax2.grid(axis="y", linestyle=":", alpha=0.5)
     ax2.legend(loc="upper left", fontsize=8.2, frameon=True)
 

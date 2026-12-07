@@ -36,10 +36,10 @@ LLM 설명을 쓰려면 OpenAI 호환 API 환경변수(`LLM_PROFILE` 또는 `LLM
 ```bash
 export LLM_BASE_URL=https://api.openai.com/v1     # Ollama: http://localhost:11434/v1, vLLM 등 가능
 export LLM_API_KEY=sk-...
-export LLM_MODEL=gpt-4o-mini                       # 또는 qwen2.5:7b, llama3.1:8b ...
+export LLM_MODEL=gpt-6-luna                         # 또는 로컬 Ollama qwen3.5:9b ...
 ```
 
-API가 실패하거나 제한 시간(기본 5초)을 넘으면 계산값으로 만든 **템플릿 설명으로 자동 대체**되고 실패가 로그에 남는다.
+웹 시연 서비스에서는 API가 실패하거나 제한 시간(기본 5초)을 넘으면 계산값으로 만든 **템플릿 설명으로 자동 대체**되고 실패가 로그에 남는다. (단, 오프라인 RQ3·RQ4 배치 실험 `scripts/eval_rq3.py`, `eval_rq4.py`에서는 템플릿 대체 없이 순수 LLM 출력만 채점한다.)
 
 ---
 
@@ -76,8 +76,8 @@ API가 실패하거나 제한 시간(기본 5초)을 넘으면 계산값으로 �
 | | `low_conf_raises`, `low_conf_stack_bb` | `추정 신뢰도 낮음` 기준 (드문 상황: 4벳 팟·깊은 스택) |
 | | `equity_realization` | 롤아웃 대신 쓰는 승률 실현 계수 |
 | explain | `generator` | `template` / `llm` |
-| | `prompt_style` | RQ3 프롬프트: `free`(자유 설명), `basic`, `numbers_first`, `step_by_step`, `json` |
-| | `info_level` | RQ3 정보량 0(상황+결론만) / 1(+EV) / 2(+승률·팟오즈·폴드확률) / 3(+상대 범위 요약) |
+| | `prompt_style` | 구현 옵션: `free`(자유 설명), `basic`, `numbers_first`, `step_by_step`, `json` (RQ3 본 실험 4조건: `free`, `structured`=`basic`, `separate`=`basic+의견분리`, `verify_regen`=`basic+의견분리+재생성`) |
+| | `info_level` | 구현 4단계: 0(상황+결론만) / 1(+EV) / 2(+승률·팟오즈·폴드확률) / 3(+상대 범위 요약) — RQ3 본 실험은 `info0`(0), `info2`(2), `structured`(3) 3단계 비교 |
 | | `separate_opinion` | RQ4 엔진 설명과 LLM 의견 분리 여부 |
 | | `opinion_source` | LLM 자체 판단: `potodds`(기준선 대용) / `llm`(별도 질의) / `none` |
 | | `llm_timeout_s`, `max_retries`, `number_tolerance_pp`, `number_tolerance_bb` | 지연 시 대체, 검증 실패 시 재생성, %p·BB 분리 허용 오차(기본 0.5%p / 0.1BB) |
@@ -115,8 +115,9 @@ OpenAI 호환 API(`config/llm_profiles.yaml` 프로필 또는 `--base-url`, `--m
 # 1) RQ3 설명 충실도 (results/eval_set_rq3.jsonl 1,000건) + 수동 채점표 100개 추출/집계
 python scripts/eval_rq3.py --profile gpt6_luna --tag gpt6_luna
 python scripts/eval_rq3.py --profile qwen35_ollama --tag qwen35_9b
-python scripts/eval_rq3.py --export-human results/rq3_human_eval_100.csv --input results/rq3_qwen35_9b.jsonl
-python scripts/eval_rq3.py --score-human results/rq3_human_eval_100_filled.csv
+python scripts/eval_rq3.py --export-human results/rq3_human_eval_qwen35_9b.csv --input results/rq3_qwen35_9b.jsonl --n-samples 50 --blind
+python scripts/eval_rq3.py --score-human results/rq3_human_eval_gpt6_luna_filled.csv results/rq3_human_eval_qwen35_9b_filled.csv
+python scripts/rescore_verify_v2.py   # API 재호출 없이 v2 검증기 전/후 비교 재채점
 
 # 2) RQ4 판단 충돌 (results/eval_set_rq4_pairs.jsonl 1,200후보 쌍 → McNemar 검정 + 이견 EV 롤아웃)
 python scripts/eval_rq4.py --profile qwen35_ollama --tag qwen35_9b
@@ -166,7 +167,7 @@ engine/
   session.py      시연 세션·톱업·사후 검증·로그
   config.py       실험 설정 스키마
 app/main.py       FastAPI REST API                         ← D
-app/static/       화면 (빌드 없는 HTML/JS — React 이전 전 시연용)
+app/static/       화면 (빌드 없는 HTML/JS 웹 UI — 단일 패키지 경량 구성 확정)
 scripts/          simulate.py (RQ2), eval_rq1.py (RQ1), build_llm_eval_set.py & eval_rq3/rq4/rq1_llm/rq2_llm.py (LLM 실험), train_*.py (모델 학습)
 models/           데모용 학습 모델 14개 (../DATASET/models가 없을 때 사용)
 results/          실험 결과 (docs/report_notes.md 숫자의 근거)
@@ -182,10 +183,10 @@ results/          실험 결과 (docs/report_notes.md 숫자의 근거)
 ## 7. 데모의 단순화 (연구 단계에서 대체할 부분)
 
 - **범위 추정·폴드 확률**: 기본값은 학습 모델(`analysis.range_model`·`fold_model: learned`, `engine/learned_models.py`). `rule`로 바꾸면 처음 데모의 '패 강도 백분위 × 행동 우도' 베이즈 갱신 규칙 모델을 쓴다.
-- **EV**: 현재 스트리트의 상대 반응(폴드/콜/레이즈)과 응답 범위 재추정까지 반영한다. 플롭 이후에는 학습 봇이 남은 판을 50번 대신 쳐 보는 **롤아웃**(`analysis.rollout_n`)으로 EV를 잰다. 프리플롭은 아직 `승률 × 팟 × 실현 계수` 근사라 큰 베팅(쇼브)의 EV가 과대평가될 수 있다.
-- **봇**: 기본값(`bots.policy: rule`)은 자기 패 강도 기반 규칙 봇이다. 엔진의 행동 모델과 기준값이 일부 비슷하므로 이 봇 상대 수치는 점검용이다. RQ2 결과는 `bots.policy=learned`(Pluribus 프로 흉내 봇 + 좌석 성향)로 낸다(`docs/report_notes.md` 5B.17~5B.23).
+- **EV**: 현재 스트리트의 상대 반응(폴드/콜/레이즈)과 응답 범위 재추정까지 반영한다. 플롭 이후에는 학습 봇이 남은 판을 50번 대신 쳐 보는 **롤아웃**(`analysis.rollout_n`) + 좌석 실시간 성향 맞춤(`rollout_tilt: true`)으로 EV를 잰다. 프리플롭은 공식 EV 기반이며, 깊은 스택(`preflop_allin_max_bb: 40`)에서는 4벳 전 비현실적 올인 후보를 억제한다.
+- **봇**: 기본값(`bots.policy: learned`)은 Pluribus 프로 흉내 봇 + 좌석 성향(`base`·`tight`·`loose`·`aggressive`)이며, `rule`로 바꾸면 규칙 봇을 쓴다. RQ2 결과는 학습 봇 4종 테이블과 미지 상대(규칙 봇) 테이블 모두에서 검증했다(`docs/report_notes.md` 5B.40~5B.42).
 - **LLM 자체 판단**: 기본값은 '승률 vs 팟오즈' 기준선을 대용으로 쓴다. 실제 RQ4 실험은 `opinion_source=llm` 으로 진행.
-- 단일 사용자·메모리 세션 (DB·Docker·모니터링은 본 시스템 단계에서 추가).
+- **배포·관측성 인프라**: `run.bat` / `uvicorn` 단일 실행 외에 Docker Compose + PostgreSQL 16(`experiment_logs`) + Nginx + Prometheus + Grafana + GitHub Actions CI가 통합 구축되어 있다(`docker-compose.yml`, `app/db.py`, `monitoring/`).
 
 ## 8. 학습 데이터 (저장소 밖)
 

@@ -46,8 +46,8 @@ analysis:
 
 explain:
   generator: template          # template | llm (LLM_BASE_URL / LLM_API_KEY / LLM_MODEL 환경변수)
-  prompt_style: basic          # basic | numbers_first | step_by_step | json  (RQ3 프롬프트 4종)
-  info_level: 3                # 1 | 2 | 3  (RQ3 정보량)
+  prompt_style: basic          # free | basic | numbers_first | step_by_step | json (구현 옵션; RQ3 4조건은 eval_rq3.py 참고)
+  info_level: 3                # 0 | 1 | 2 | 3 (RQ3 본 실험은 0·2·3 3단계 사용)
   separate_opinion: true       # RQ4: 엔진 설명과 LLM 의견 분리
   opinion_source: potodds      # potodds | llm | none
   llm_timeout_s: 5.0           # 초과 시 템플릿 설명으로 대체
