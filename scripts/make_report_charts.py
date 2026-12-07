@@ -310,6 +310,156 @@ def fig5_pokerbench_vs_rq2(out_dir: Path):
     plt.close(fig)
 
 
+def fig6_llm_vs_engine_rq1_rq2(out_dir: Path):
+    r1_g = _load_json(ROOT / "results" / "rq1_llm_gpt6_luna_report.json")["models"]
+    r1_q = _load_json(ROOT / "results" / "rq1_llm_qwen35_9b_report.json")["models"]
+    r2_g = _load_json(ROOT / "results" / "rq2_llm_gpt6_luna.json")
+    r2_q = _load_json(ROOT / "results" / "rq2_llm_qwen35_9b.json")
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.5))
+
+    # Panel (a): RQ1 1,000-row stratified subset MSE reduction (%)
+    rq1_items = [
+        ("Qwen 3.5 9B\n단독", r1_q["llm_standalone"], CORAL),
+        ("균등 분포", r1_g["uniform"], GRAY),
+        ("GPT-6 Luna\n단독", r1_g["llm_standalone"], AMBER),
+        ("빈도표\ndetail", r1_g["freq_detail"], LGRAY),
+        ("우리 MLP\n앙상블", r1_g["mlp_ensemble_main"], NAVY),
+    ]
+    labels1 = [x[0] for x in rq1_items]
+    vals1 = [x[1]["mse_reduction_pct_vs_freq_detail"]["all"] for x in rq1_items]
+    lo1 = [max(0.0, v - x[1]["reduction_ci95"][0]) for v, x in zip(vals1, rq1_items)]
+    hi1 = [max(0.0, x[1]["reduction_ci95"][1] - v) for v, x in zip(vals1, rq1_items)]
+    cols1 = [x[2] for x in rq1_items]
+
+    x1 = np.arange(len(labels1))
+    b1 = ax1.bar(x1, vals1, 0.54, yerr=[lo1, hi1], capsize=3.5, color=cols1, edgecolor="#222222", linewidth=0.6,
+                 error_kw={"ecolor": "#111111", "elinewidth": 1.2})
+    ax1.axhline(0, color="#222222", linewidth=0.9)
+    for rect, v, l_err, h_err in zip(b1, vals1, lo1, hi1):
+        y = (v + h_err + 1.4) if v >= 0 else (v - l_err - 1.6)
+        va = "bottom" if v >= 0 else "top"
+        ax1.text(rect.get_x() + rect.get_width() / 2, y, f"{v:+.1f}%",
+                 ha="center", va=va, fontsize=8.3, fontweight="bold", color="#1A1A1A")
+    ax1.set_xticks(x1); ax1.set_xticklabels(labels1, fontsize=8.4)
+    ax1.set_ylabel("빈도표 detail 대비 승률 MSE 감소율 (% ↑)")
+    ax1.set_ylim(-50, 23)
+    ax1.set_title("(a) RQ1 범위 추정 비교 (1,000줄·1,433쌍, 95% CI)")
+    ax1.grid(axis="y", linestyle=":", alpha=0.5)
+
+    # Panel (b): RQ2 All-in EV bb/100 on 2,000 paired hands
+    s_q = r2_q["summary"]["llm"]
+    s_g = r2_g["summary"]["llm"]
+    s_po = r2_g["summary"]["potodds"]
+    s_eng = r2_g["summary"]["engine"]
+    rq2_items = [
+        ("Qwen 3.5 9B\n단독", s_q["allin_ev_bb_per_100"], s_q["allin_ev_ci95"], CORAL),
+        ("GPT-6 Luna\n단독", s_g["allin_ev_bb_per_100"], s_g["allin_ev_ci95"], AMBER),
+        ("팟 오즈\n기준선", s_po["allin_ev_bb_per_100"], s_po["allin_ev_ci95"], LGRAY),
+        ("우리 EV 엔진", s_eng["allin_ev_bb_per_100"], s_eng["allin_ev_ci95"], NAVY),
+    ]
+    labels2 = [x[0] for x in rq2_items]
+    vals2 = [x[1] for x in rq2_items]
+    cis2 = [x[2] for x in rq2_items]
+    cols2 = [x[3] for x in rq2_items]
+
+    x2 = np.arange(len(labels2))
+    b2 = ax2.bar(x2, vals2, 0.50, yerr=cis2, capsize=4, color=cols2, edgecolor="#222222", linewidth=0.6,
+                 error_kw={"ecolor": "#111111", "elinewidth": 1.2})
+    ax2.axhline(0, color="#222222", linewidth=0.9)
+    for rect, v, ci in zip(b2, vals2, cis2):
+        y = (v + ci + 10) if v >= 0 else (v - ci - 12)
+        va = "bottom" if v >= 0 else "top"
+        ax2.text(rect.get_x() + rect.get_width() / 2, y, f"{v:+.1f}\n(±{ci:.1f})",
+                 ha="center", va=va, fontsize=8.0, fontweight="bold", color="#1A1A1A")
+    diff_eg = r2_g["paired_diff"]["engine_minus_llm"]
+    ax2.annotate(f"짝지은 차이 (엔진 − GPT-6 Luna)\n+{diff_eg['allin_ev_bb_per_100']:.1f} ±{diff_eg['allin_ev_ci95']:.1f} bb/100 (유의 우위)",
+                 xy=(3, vals2[3] + cis2[3]), xytext=(0.45, -210),
+                 arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 1.1},
+                 fontsize=8.2, fontweight="bold", bbox={"boxstyle": "round,pad=0.35", "fc": "#EEF4FA", "ec": NAVY})
+    ax2.set_xticks(x2); ax2.set_xticklabels(labels2, fontsize=8.5)
+    ax2.set_ylabel("All-in EV 수익 (bb/100 ↑)")
+    ax2.set_ylim(-470, 210)
+    ax2.set_title("(b) RQ2 의사결정 대전 수익 (동일 시드 2,000핸드, 95% CI)")
+    ax2.grid(axis="y", linestyle=":", alpha=0.5)
+
+    fig.suptitle("그림 6. RQ1·RQ2 LLM 단독 기준선(GPT-6 Luna · Qwen 3.5 9B)과 전용 모델·EV 엔진 비교",
+                 fontsize=11.5, fontweight="bold", y=1.01)
+    fig.tight_layout()
+    fig.savefig(out_dir / "fig6_llm_vs_engine_rq1_rq2.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def fig7_rq3_rq4_and_human_v2(out_dir: Path):
+    q_rq3 = _load_json(ROOT / "results" / "rq3_qwen35_9b_v2_summary.json")["conditions"]
+    g_rq3 = _load_json(ROOT / "results" / "rq3_gpt6_luna_v2_summary.json")["conditions"]
+    hm = _load_json(ROOT / "results" / "rq3_human_v1_vs_v2.json")
+    g_rq4 = _load_json(ROOT / "results" / "rq4_gpt6_luna_v2_summary.json")
+    q_rq4 = _load_json(ROOT / "results" / "rq4_qwen35_9b_v2_summary.json")
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.5))
+
+    # Panel (a): RQ3 v2 faithful rates across conditions
+    conds = ["info0", "free", "structured", "separate", "verify_regen"]
+    c_labels = ["정보 0단계\n(info0)", "자유형\n(free)", "구조화\n(structured)", "의견 분리\n(separate)", "검증 재생성\n(regen)"]
+    g_vals = [g_rq3[c]["faithful_rate"] * 100 for c in conds]
+    q_vals = [q_rq3[c]["faithful_rate"] * 100 for c in conds]
+
+    x1 = np.arange(len(conds))
+    w = 0.35
+    b1 = ax1.bar(x1 - w / 2, g_vals, w, label="GPT-6 Luna (v2)", color=NAVY, edgecolor="#12314D", linewidth=0.6)
+    b2 = ax1.bar(x1 + w / 2, q_vals, w, label="Qwen 3.5 9B (v2)", color=TEAL, edgecolor="#195232", linewidth=0.6)
+    _label_bars(ax1, b1, "{:.1f}%", dy=0.35, fontsize=7.6)
+    _label_bars(ax1, b2, "{:.1f}%", dy=0.35, fontsize=7.6)
+    ax1.set_xticks(x1); ax1.set_xticklabels(c_labels, fontsize=8.3)
+    ax1.set_ylabel("설명 충실률 (% ↑)")
+    ax1.set_ylim(85, 104.5)
+    ax1.set_title("(a) RQ3 조건별 설명 충실률 (검증기 v2, n=1,000)")
+    ax1.grid(axis="y", linestyle=":", alpha=0.5)
+    ax1.legend(loc="lower right", fontsize=8.2, frameon=True)
+
+    # Panel (b): 100-item human vs auto v1 -> v2 agreement
+    groups = ["전체\n(100건)", "GPT-6 Luna\n(50건)", "Qwen 3.5 9B\n(50건)"]
+    v1_ag = [
+        hm["overall"]["v1"]["agreement"] * 100,
+        hm["by_model"]["gpt6_luna"]["v1"]["agreement"] * 100,
+        hm["by_model"]["qwen35_9b"]["v1"]["agreement"] * 100,
+    ]
+    v2_ag = [
+        hm["overall"]["v2"]["agreement"] * 100,
+        hm["by_model"]["gpt6_luna"]["v2"]["agreement"] * 100,
+        hm["by_model"]["qwen35_9b"]["v2"]["agreement"] * 100,
+    ]
+    x2 = np.arange(len(groups))
+    b3 = ax2.bar(x2 - w / 2, v1_ag, w, label="검증기 v1 (초기)", color=LGRAY, edgecolor="#4D5B66", linewidth=0.6)
+    b4 = ax2.bar(x2 + w / 2, v2_ag, w, label="검증기 v2 (개선 후)", color=NAVY, edgecolor="#12314D", linewidth=0.6)
+    _label_bars(ax2, b3, "{:.1f}%", dy=1.2, fontsize=8.2)
+    _label_bars(ax2, b4, "{:.1f}%", dy=1.2, fontsize=8.4)
+    g_dis = g_rq4["dissent_ev_accuracy"]
+    q_dis = q_rq4["dissent_ev_accuracy"]
+    fp1, fp2 = hm["overall"]["v1"]["error_fp"], hm["overall"]["v2"]["error_fp"]
+    ax2.text(
+        0.5, 0.14,
+        f"오탐(FP) {fp1}→{fp2}건 (−95%)\n"
+        f"RQ4 이견 EV 정답률: GPT {g_dis['llm_better_rate']*100:.1f}% ({g_dis['mean_ev_diff_bb']:+.2f}BB) / "
+        f"Qwen {q_dis['llm_better_rate']*100:.1f}% ({q_dis['mean_ev_diff_bb']:+.2f}BB)",
+        transform=ax2.transAxes, ha="center", va="center", fontsize=7.8, fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.35", "fc": "#EEF7F1", "ec": TEAL},
+    )
+    ax2.set_xticks(x2); ax2.set_xticklabels(groups, fontsize=8.6)
+    ax2.set_ylabel("사람 채점 대비 일치율 (% ↑)")
+    ax2.set_ylim(0, 112)
+    ax2.set_title("(b) 수동 채점 100건 기준 자동 검증기 v1→v2 개선")
+    ax2.grid(axis="y", linestyle=":", alpha=0.5)
+    ax2.legend(loc="upper left", fontsize=8.2, frameon=True)
+
+    fig.suptitle("그림 7. RQ3 설명 충실도(v2) 및 수동 채점 100건 기반 검증기 v1→v2 개선",
+                 fontsize=11.5, fontweight="bold", y=1.01)
+    fig.tight_layout()
+    fig.savefig(out_dir / "fig7_rq3_rq4_and_human_v2.png", bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     out_dir = ROOT / "results" / "charts"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -318,7 +468,9 @@ def main():
     fig3_rq2_bb100_and_evloss(out_dir)
     fig4_bot_and_latency(out_dir)
     fig5_pokerbench_vs_rq2(out_dir)
-    print(f"차트 5종 생성 완료 → {out_dir}")
+    fig6_llm_vs_engine_rq1_rq2(out_dir)
+    fig7_rq3_rq4_and_human_v2(out_dir)
+    print(f"차트 7종 생성 완료 → {out_dir}")
     for p in sorted(out_dir.glob("*.png")):
         print(f"  {p.name} ({p.stat().st_size / 1024:.1f} KB)")
 

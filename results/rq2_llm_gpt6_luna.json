@@ -1,0 +1,88 @@
+{
+  "range": [
+    0,
+    2000
+  ],
+  "seed": 2026,
+  "summary": {
+    "llm": {
+      "hands": 2000,
+      "bb_per_100": -25.57,
+      "ci95": 31.83,
+      "allin_ev_bb_per_100": -16.91,
+      "allin_ev_ci95": 31.08,
+      "decisions": 3784,
+      "avg_model_ev_loss_bb": null,
+      "parse_fallback_rate": 0.0,
+      "api_errors": 0,
+      "seconds": 3221.4
+    },
+    "engine": {
+      "hands": 2000,
+      "bb_per_100": 73.25,
+      "ci95": 79.72,
+      "allin_ev_bb_per_100": 77.99,
+      "allin_ev_ci95": 67.2,
+      "decisions": 3210,
+      "avg_model_ev_loss_bb": 0.0125,
+      "parse_fallback_rate": null,
+      "api_errors": 0,
+      "seconds": 790.5
+    },
+    "potodds": {
+      "hands": 2000,
+      "bb_per_100": 13.29,
+      "ci95": 39.77,
+      "allin_ev_bb_per_100": 19.98,
+      "allin_ev_ci95": 36.91,
+      "decisions": 3214,
+      "avg_model_ev_loss_bb": 0.9619,
+      "parse_fallback_rate": null,
+      "api_errors": 0,
+      "seconds": 787.7
+    }
+  },
+  "paired_diff": {
+    "engine_minus_llm": {
+      "bb_per_100": 98.82,
+      "ci95": 76.91,
+      "allin_ev_bb_per_100": 94.9,
+      "allin_ev_ci95": 66.95
+    },
+    "potodds_minus_llm": {
+      "bb_per_100": 38.86,
+      "ci95": 41.21,
+      "allin_ev_bb_per_100": 36.9,
+      "allin_ev_ci95": 38.59
+    },
+    "engine_minus_potodds": {
+      "bb_per_100": 59.96,
+      "ci95": 73.67,
+      "allin_ev_bb_per_100": 58.01,
+      "allin_ev_ci95": 65.18
+    }
+  },
+  "client": {
+    "model": "gpt-6-luna",
+    "base_url": "https://api.openai.com/v1",
+    "max_tokens_param": "max_completion_tokens",
+    "temperature": null,
+    "extra_body": {
+      "reasoning_effort": "none"
+    },
+    "response_models": [
+      "gpt-6-luna"
+    ],
+    "system_fingerprints": [],
+    "providers": [],
+    "api_calls": 3695,
+    "cache_hits": 89,
+    "errors": 0,
+    "prompt_tokens": 1060251,
+    "completion_tokens": 28125,
+    "reasoning_tokens": 0,
+    "cost_usd": null,
+    "mean_latency_s": 0.862,
+    "p95_latency_s": 1.153
+  }
+}

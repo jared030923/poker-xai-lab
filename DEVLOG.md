@@ -11,6 +11,22 @@
 - 남은 일 / 주의: 다음 사람이 알아야 할 것
 ```
 
+## 2026-12-07 · 장승우 · RQ1~RQ4 LLM 본 실험(GPT-6 Luna · Qwen 3.5 9B), 수동 채점 100건, 검증기 v2 개선 및 최종 보고서·차트 반영
+- 추가:
+  - `scripts/rescore_verify_v2.py`: API 재호출 없이 저장된 RQ3·RQ4 LLM 출력을 검증기 v2로 재채점하고 수동 채점 100건 대비 v1↔v2 비교를 산출(`results/rq3_*_v2_summary.json`, `results/rq4_*_v2_summary.json`, `results/rq3_human_v1_vs_v2.json`).
+  - `results/charts/fig6_llm_vs_engine_rq1_rq2.png`, `results/charts/fig7_rq3_rq4_and_human_v2.png`: LLM 단독 비교, RQ3 충실도(v2), 100건 수동 채점 v1→v2 개선 차트 추가.
+  - GPT-6 Luna 및 Qwen 3.5 9B 대상 RQ1~RQ4 본 실험 결과(`results/rq1~rq4_*`) 및 블라인드 100건(GPT 50건 + Qwen 50건) 수동 채점 완료 파일(`results/rq3_human_eval_{gpt6_luna,qwen35_9b}{,_filled,_key}.csv`).
+- 변경:
+  - `engine/explain.py`, `engine/verify.py`: 수동 채점 100건으로 규명된 오탐 원인 4가지(유니코드 마이너스 `−`, 인라인 `결론:` 파싱, 0이 아닌 두 행동 EV 차·동일 상대 족보 합·여집합 % 파생 수치, 절 경계 팟오즈 정규식) 수정(검증기 v2).
+  - `scripts/eval_rq3.py`: 블라인드 수동 채점표(`--blind`, `facts_summary`, `*_key.csv` 분리) 및 다중 파일 `--score-human` 집계 지원.
+  - `scripts/make_report_charts.py`, `scripts/build_final_report_docx.py`: 차트 7종 및 RQ1~RQ4 LLM·수동 검증 v1→v2 수치 전체 반영, 테스트 개수 `33종` 현행화.
+  - `tests/test_scenarios.py`, `docs/report_notes.md`: v2 회귀 테스트(`test_verify_v2_fixes_and_no_sign_masking`) 추가(총 33개) 및 연구 진행 노트 최신화.
+- 확인:
+  - `python tests/test_scenarios.py` (33/33 통과), `python scripts/rescore_verify_v2.py`, `python scripts/make_report_charts.py`, `python scripts/build_final_report_docx.py`, `python -m compileall -q engine scripts tests` 모두 통과.
+  - 주요 수치: RQ1-LLM GPT −16.9% / Qwen −32.1%(동일 표본 MLP +9.4%), RQ2-LLM All-in EV GPT −16.9 / Qwen −321.3 bb/100(엔진 +78.0, vs GPT +94.9 ±67.0 유의 우위), 수동 채점 100건 v1→v2 일치율 56.0%→87.0%(GPT 96.0%, FP 39→2건), RQ4 이견 EV 정답률 GPT 38.1%(−1.47BB) / Qwen 31.5%(−1.98BB).
+- 남은 일 / 주의:
+  - 최종 보고서 표지 기본 정보 표(팀명·지도교수 성함·역할 매칭)만 Word에서 확인 후 제출. (v1 요약 JSON과 v2 요약 JSON 모두 보존되어 있음.)
+
 ## 2026-12-03 · 장승우 · LLM 평가 클라이언트·프로필·검증기 오차 분리·RQ3 McNemar·보안 보완 (PR #2)
 - 추가:
   - `config/llm_profiles.yaml`: `gpt6_luna`(`max_completion_tokens`, `temperature: null`, `reasoning_effort: none`), `qwen35_ollama`(`qwen3.5:9b`, `reasoning_effort: none`, `max_retries: 1`), `qwen35_openrouter` 프로필 추가.

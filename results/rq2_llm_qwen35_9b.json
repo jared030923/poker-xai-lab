@@ -1,0 +1,90 @@
+{
+  "range": [
+    0,
+    2000
+  ],
+  "seed": 2026,
+  "summary": {
+    "llm": {
+      "hands": 2000,
+      "bb_per_100": -273.4,
+      "ci95": 100.73,
+      "allin_ev_bb_per_100": -321.27,
+      "allin_ev_ci95": 86.07,
+      "decisions": 5835,
+      "avg_model_ev_loss_bb": null,
+      "parse_fallback_rate": 0.0,
+      "api_errors": 0,
+      "seconds": 1608.8
+    },
+    "engine": {
+      "hands": 2000,
+      "bb_per_100": 73.25,
+      "ci95": 79.72,
+      "allin_ev_bb_per_100": 77.99,
+      "allin_ev_ci95": 67.2,
+      "decisions": 3210,
+      "avg_model_ev_loss_bb": 0.0125,
+      "parse_fallback_rate": null,
+      "api_errors": 0,
+      "seconds": 768.0
+    },
+    "potodds": {
+      "hands": 2000,
+      "bb_per_100": 13.29,
+      "ci95": 39.77,
+      "allin_ev_bb_per_100": 19.98,
+      "allin_ev_ci95": 36.91,
+      "decisions": 3214,
+      "avg_model_ev_loss_bb": 0.9618,
+      "parse_fallback_rate": null,
+      "api_errors": 0,
+      "seconds": 727.6
+    }
+  },
+  "paired_diff": {
+    "engine_minus_llm": {
+      "bb_per_100": 346.65,
+      "ci95": 121.27,
+      "allin_ev_bb_per_100": 399.26,
+      "allin_ev_ci95": 103.58
+    },
+    "potodds_minus_llm": {
+      "bb_per_100": 286.69,
+      "ci95": 105.2,
+      "allin_ev_bb_per_100": 341.25,
+      "allin_ev_ci95": 90.3
+    },
+    "engine_minus_potodds": {
+      "bb_per_100": 59.96,
+      "ci95": 73.67,
+      "allin_ev_bb_per_100": 58.01,
+      "allin_ev_ci95": 65.18
+    }
+  },
+  "client": {
+    "model": "qwen3.5:9b",
+    "base_url": "http://localhost:11434/v1",
+    "max_tokens_param": "max_tokens",
+    "temperature": 0.2,
+    "extra_body": {
+      "reasoning_effort": "none"
+    },
+    "response_models": [
+      "qwen3.5:9b"
+    ],
+    "system_fingerprints": [
+      "fp_ollama"
+    ],
+    "providers": [],
+    "api_calls": 5746,
+    "cache_hits": 89,
+    "errors": 0,
+    "prompt_tokens": 1814722,
+    "completion_tokens": 30968,
+    "reasoning_tokens": 0,
+    "cost_usd": null,
+    "mean_latency_s": 0.272,
+    "p95_latency_s": 0.415
+  }
+}

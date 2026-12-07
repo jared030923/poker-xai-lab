@@ -38,6 +38,45 @@ def _collect_allowed(facts: dict) -> tuple[list[float], list[float]]:
             for m in NUM_RE.finditer(v):  # 라벨 안의 금액 (예: '팟 50% 베팅 (3.0BB)')
                 (pct if m.group(2) == "%" else bb).append(float(m.group(1)))
     walk("", facts)
+
+    # 파생 수치 허용:
+    # 1) 두 0이 아닌 행동 EV 간 절대 차이 (0.0 기준 부호 반전 오인 방지)
+    evs = [
+        float(a["ev_bb"])
+        for a in facts.get("actions", [])
+        if isinstance(a, dict) and isinstance(a.get("ev_bb"), (int, float))
+    ]
+    for i in range(len(evs)):
+        if evs[i] == 0.0:
+            continue
+        for j in range(i + 1, len(evs)):
+            if evs[j] == 0.0:
+                continue
+            bb.append(round(abs(evs[i] - evs[j]), 4))
+
+    # 2) 여집합 백분율: 내 패배 확률(100 - equity_pct), 상대 벳 콜/비폴드율(100 - fold_to_bet_pct)
+    eq = facts.get("equity_pct")
+    if isinstance(eq, (int, float)) and not isinstance(eq, bool):
+        pct.append(round(100.0 - float(eq), 4))
+
+    # 3) 동일 상대 내 상위 족보 비율 쌍 합 및 전체 합
+    for o in facts.get("opponents", []):
+        if not isinstance(o, dict):
+            continue
+        ftb = o.get("fold_to_bet_pct")
+        if isinstance(ftb, (int, float)) and not isinstance(ftb, bool):
+            pct.append(round(100.0 - float(ftb), 4))
+        cls_p = [
+            float(c["pct"])
+            for c in o.get("top_classes", [])
+            if isinstance(c, dict) and isinstance(c.get("pct"), (int, float))
+        ]
+        if len(cls_p) >= 2:
+            for i in range(len(cls_p)):
+                for j in range(i + 1, len(cls_p)):
+                    pct.append(round(cls_p[i] + cls_p[j], 4))
+            pct.append(round(sum(cls_p), 4))
+
     return pct, bb
 
 
@@ -91,6 +130,7 @@ def verify(
     sec = parse_sections(text)
     opinion_text = sec.get("의견", "")
     check_text = _strip_opinion(text, sec) if (separate_opinion or opinion_text) else text
+    check_text = check_text.replace("\u2212", "-")
 
     pct, bb = _collect_allowed(facts)
     found, matched, unsupported = 0, 0, []
@@ -119,9 +159,9 @@ def verify(
     eq, po = facts.get("equity_pct"), facts.get("pot_odds_pct")
     if eq is not None and po is not None:
         body = check_text.replace(" ", "")
-        if re.search(r"(?:필요승률|팟오즈)\S{0,15}보다\S{0,4}높", body) and eq < po:
+        if re.search(r"(?:필요승률|팟오즈)(?:(?!보다|[,.;:\n]).){0,12}보다(?:(?!필요|[,.;:\n]).){0,4}높(?!\S{0,12}필요)", body) and eq < po:
             logic_issues.append("승률이 필요 승률보다 높다고 서술했지만 실제로는 낮음")
-        if re.search(r"(?:필요승률|팟오즈)\S{0,15}보다\S{0,4}낮", body) and eq >= po:
+        if re.search(r"(?:필요승률|팟오즈)(?:(?!보다|[,.;:\n]).){0,12}보다(?:(?!필요|[,.;:\n]).){0,4}낮", body) and eq >= po:
             logic_issues.append("승률이 필요 승률보다 낮다고 서술했지만 실제로는 높음")
 
     # EV 비교 서술: "A의 EV xBB보다 B의 EV yBB가 높다"면 y >= x 이어야 함
