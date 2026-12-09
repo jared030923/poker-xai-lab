@@ -689,6 +689,47 @@ def test_put_config_locks_model_dir():
         main_mod.STATE["cfg"], main_mod.STATE["session"] = orig_cfg, orig_sess
 
 
+def test_verify_v2_fixes_and_no_sign_masking():
+    """검증기 v2: 유니코드 마이너스, 인라인 결론, 파생 EV/족보 합, 절 경계 팟오즈 검사와 부호 반전 차단 확인."""
+    f = {
+        "engine_action": "팟 33% 베팅 (1.8BB)", "engine_action_kind": "bet", "engine_ev_bb": 19.18,
+        "equity_pct": 24.8, "pot_odds_pct": 35.7, "pot_bb": 5.0, "to_call_bb": 1.0,
+        "actions": [
+            {"label": "폴드", "kind": "fold", "ev_bb": 0.0},
+            {"label": "체크", "kind": "check", "ev_bb": 19.18},
+            {"label": "팟 33% 베팅 (1.8BB)", "kind": "bet", "ev_bb": 14.68},
+            {"label": "콜 1.0BB", "kind": "call", "ev_bb": -0.56},
+        ],
+        "opponents": [{
+            "name": "봇 A", "position": "BB",
+            "top_classes": [{"class": "투페어", "pct": 40.1}, {"class": "트립스", "pct": 5.9}],
+            "fold_to_bet_pct": 37.0,
+        }],
+    }
+    # 1) 유니코드 마이너스 통과 vs 부호 반전(+0.56BB)은 fold 0.0이 있어도 반드시 실패
+    v_uni = verify("결론: 팟 33% 베팅 (1.8BB)\n설명: 콜 EV는 −0.56BB이고 체크와 차이는 4.50BB이며 투페어 이상은 46.0%다.", f, {})
+    assert v_uni["passed"], v_uni
+    v_flip = verify("결론: 팟 33% 베팅 (1.8BB)\n설명: 콜 EV는 +0.56BB다.", f, {})
+    assert not v_flip["passed"] and "+0.56BB" in v_flip["unsupported"], v_flip
+
+    # 2) 환각 수치는 여전히 차단
+    v_hal = verify("결론: 팟 33% 베팅 (1.8BB)\n설명: 스택은 77BB이고 승률은 100%다.", f, {})
+    assert not v_hal["passed"] and "77BB" in v_hal["unsupported"] and "100%" in v_hal["unsupported"], v_hal
+
+    # 3) 인라인 결론 파싱
+    f_open = {**f, "engine_action": "4BB 레이즈 (4.0BB)", "engine_action_kind": "raise"}
+    v_inl = verify("프리플롭에서 UTG부터 CO까지 폴드한 상황입니다. 결론: 4BB 레이즈", f_open, {})
+    assert v_inl["conclusion_kind"] == "raise" and v_inl["conclusion_ok"], v_inl
+
+    # 4) 절 경계 팟오즈: 정상 한국어 구문은 통과하고, 실제 반대 서술은 여전히 실패
+    v_cl_ok1 = verify("결론: 팟 33% 베팅 (1.8BB)\n설명: 콜하려면 팟 오즈보다 높은 equity가 필요하지만 현재 24.8%로 35.7%에 못 미친다.", f, {})
+    assert v_cl_ok1["passed"], v_cl_ok1
+    v_cl_ok2 = verify("결론: 팟 33% 베팅 (1.8BB)\n설명: 에퀴티가 팟 오즈보다 낮고, 폴드 EV가 콜 EV보다 높다고 계산했다.", f, {})
+    assert v_cl_ok2["passed"], v_cl_ok2
+    v_cl_bad = verify("결론: 팟 33% 베팅 (1.8BB)\n설명: 내 승률이 필요 승률보다 높다.", f, {})
+    assert not v_cl_bad["passed"] and v_cl_bad["logic_issues"], v_cl_bad
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

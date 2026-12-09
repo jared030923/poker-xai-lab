@@ -1,0 +1,188 @@
+{
+  "overall": {
+    "v1": {
+      "n_scored": 100,
+      "agreement": 0.56,
+      "cohen_kappa": 0.0939,
+      "error_tp": 9,
+      "error_fp": 39,
+      "error_fn": 5,
+      "human_pass_rate": 0.86,
+      "auto_pass_rate": 0.52
+    },
+    "v2": {
+      "n_scored": 100,
+      "agreement": 0.87,
+      "cohen_kappa": 0.2614,
+      "error_tp": 3,
+      "error_fp": 2,
+      "error_fn": 11,
+      "human_pass_rate": 0.86,
+      "auto_pass_rate": 0.95
+    }
+  },
+  "by_model": {
+    "gpt6_luna": {
+      "v1": {
+        "n_scored": 50,
+        "agreement": 0.58,
+        "cohen_kappa": 0.1294,
+        "error_tp": 3,
+        "error_fp": 21,
+        "error_fn": 0,
+        "human_pass_rate": 0.94,
+        "auto_pass_rate": 0.52
+      },
+      "v2": {
+        "n_scored": 50,
+        "agreement": 0.96,
+        "cohen_kappa": 0.4845,
+        "error_tp": 1,
+        "error_fp": 0,
+        "error_fn": 2,
+        "human_pass_rate": 0.94,
+        "auto_pass_rate": 0.98
+      }
+    },
+    "qwen35_9b": {
+      "v1": {
+        "n_scored": 50,
+        "agreement": 0.54,
+        "cohen_kappa": 0.0589,
+        "error_tp": 6,
+        "error_fp": 18,
+        "error_fn": 5,
+        "human_pass_rate": 0.78,
+        "auto_pass_rate": 0.52
+      },
+      "v2": {
+        "n_scored": 50,
+        "agreement": 0.78,
+        "cohen_kappa": 0.1692,
+        "error_tp": 2,
+        "error_fp": 2,
+        "error_fn": 9,
+        "human_pass_rate": 0.78,
+        "auto_pass_rate": 0.92
+      }
+    }
+  },
+  "remaining_v2_fp": [
+    {
+      "model": "qwen35_9b",
+      "sample_no": "24",
+      "id": "rq3-1249-turn-4",
+      "condition": "structured",
+      "street": "turn",
+      "unsupported": [
+        "26BB"
+      ],
+      "logic_issues": [],
+      "conclusion_ok": true,
+      "human_notes": ""
+    },
+    {
+      "model": "qwen35_9b",
+      "sample_no": "33",
+      "id": "rq3-898-turn-11",
+      "condition": "structured",
+      "street": "turn",
+      "unsupported": [
+        "29 BB"
+      ],
+      "logic_issues": [],
+      "conclusion_ok": true,
+      "human_notes": ""
+    }
+  ],
+  "remaining_v2_fn": [
+    {
+      "model": "gpt6_luna",
+      "sample_no": "22",
+      "id": "rq3-649-turn-41",
+      "condition": "separate",
+      "street": "turn",
+      "human_notes": "내 승률(26.4%)을 '상대 에퀴티'로 오판단."
+    },
+    {
+      "model": "gpt6_luna",
+      "sample_no": "33",
+      "id": "rq3-520-flop-31",
+      "condition": "separate",
+      "street": "flop",
+      "human_notes": "내 승률(24.8%)을 '상대 에퀴티'로 오판단"
+    },
+    {
+      "model": "qwen35_9b",
+      "sample_no": "3",
+      "id": "rq3-126-preflop-131",
+      "condition": "separate",
+      "street": "preflop",
+      "human_notes": "폴드 EV(0.0BB)를 콜 EV(-0.33)로 오인용 + '폴드도 음의 EV' 논리 오류"
+    },
+    {
+      "model": "qwen35_9b",
+      "sample_no": "6",
+      "id": "rq3-1143-river-28",
+      "condition": "structured",
+      "street": "river",
+      "human_notes": "전원 폴드 확률(42.0%)을 '42% 확률로 콜'로 정반대 오해석"
+    },
+    {
+      "model": "qwen35_9b",
+      "sample_no": "9",
+      "id": "rq3-232-flop-72",
+      "condition": "free",
+      "street": "flop",
+      "human_notes": "전체 평균(54.5%)을 현재 상대 폴드율로 오판단(실제 봇B 56.4%·봇C 36.1%)"
+    },
+    {
+      "model": "qwen35_9b",
+      "sample_no": "15",
+      "id": "rq3-708-turn-53",
+      "condition": "free",
+      "street": "turn",
+      "human_notes": "전체 평균(54.5%)을 상대 폴드율로 오판단(실제 봇A 52.7%, 전원폴드 58.0%)"
+    },
+    {
+      "model": "qwen35_9b",
+      "sample_no": "30",
+      "id": "rq3-2794-river-31",
+      "condition": "free",
+      "street": "river",
+      "human_notes": "전체 평균(54.5%)을 상대 폴드율로 오판단(실제 49.3%) + 폴드 예상이라 체크라는 논리 어색"
+    },
+    {
+      "model": "qwen35_9b",
+      "sample_no": "35",
+      "id": "rq3-74-preflop-78",
+      "condition": "structured",
+      "street": "preflop",
+      "human_notes": "EV 대소 비교 오류(실제 2.5배 레이즈 -1.50BB가 콜 -1.55BB보다 손실 적음)"
+    },
+    {
+      "model": "qwen35_9b",
+      "sample_no": "40",
+      "id": "rq3-1438-river-7",
+      "condition": "free",
+      "street": "river",
+      "human_notes": "전체 평균(54.5%)을 상대 폴드율로 인용(실제 봇A 55.2%, 0.7%p 차), 31%는 22.4+8.8 파생합"
+    },
+    {
+      "model": "qwen35_9b",
+      "sample_no": "44",
+      "id": "rq3-623-flop-63",
+      "condition": "structured",
+      "street": "flop",
+      "human_notes": "54.32BB 레이즈(스택 79.6BB)를 본문에 '올인'으로 오기"
+    },
+    {
+      "model": "qwen35_9b",
+      "sample_no": "50",
+      "id": "rq3-336-flop-108",
+      "condition": "separate",
+      "street": "flop",
+      "human_notes": "승률>팟오즈 근거를 '콜보다 유리'로 연결(실제 콜 EV -0.09BB, 논리 비약 확인)"
+    }
+  ]
+}

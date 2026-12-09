@@ -322,6 +322,10 @@ def parse_sections(text: str) -> dict:
                 break
         if not hit and line.strip():
             out[cur] = (out[cur] + " " + line.strip()).strip()
+    if not out["결론"]:
+        matches = re.findall(r"(?:^|[\s.!?])결론\s*:\s*([^\n]+)", t)
+        if matches:
+            out["결론"] = matches[-1].strip()
     return out
 
 
