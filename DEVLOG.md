@@ -11,6 +11,13 @@
 - 남은 일 / 주의: 다음 사람이 알아야 할 것
 ```
 
+## 2026-12-15 · 장승우 · README에 LLM API 기본 비활성화 안내 추가
+- 추가: 없음
+- 변경:
+  - `README.md`: API 과금 및 키 보안 문제로 상용 API 키 미포함·기본 `generator: template` 동작 안내(본인 API 키 또는 무료 로컬 Ollama `qwen3.5:9b` 연결 방법) 추가.
+- 확인: `README.md` 내용 확인 후 `main` 반영.
+- 남은 일 / 주의: 없음.
+
 ## 2026-12-07 · 장승우 · RQ1~RQ4 LLM 본 실험(GPT-6 Luna · Qwen 3.5 9B), 수동 채점 100건, 검증기 v2 개선 및 최종 보고서·차트 반영
 - 추가:
   - `scripts/rescore_verify_v2.py`: API 재호출 없이 저장된 RQ3·RQ4 LLM 출력을 검증기 v2로 재채점하고 수동 채점 100건 대비 v1↔v2 비교를 산출(`results/rq3_*_v2_summary.json`, `results/rq4_*_v2_summary.json`, `results/rq3_human_v1_vs_v2.json`).

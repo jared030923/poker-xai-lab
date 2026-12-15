@@ -29,7 +29,7 @@ cp .env.example .env                           # 필요 시 DB/Grafana 비밀번
 docker compose up -d --build                   # 서비스: http://localhost · Prometheus: http://127.0.0.1:9090 · Grafana: http://127.0.0.1:3000
 ```
 
-외부 서비스 불필요 (LLM 설명은 선택).
+> **참고 (LLM API 기본 비활성화)**: API 과금 및 키 보안 문제로 저장소에는 상용 API 키를 포함하지 않았으며, 데모 기본값은 외부 호출 없이 동작하는 **템플릿 설명 모드(`generator: template`)**로 설정되어 있습니다. LLM 설명을 직접 사용해 보려면 본인의 OpenAI 호환 API 키(`LLM_API_KEY`) 또는 로컬 Ollama(`qwen3.5:9b`, 무료)를 연결한 뒤 화면 설정에서 `생성기 = llm`으로 변경하세요.
 
 LLM 설명을 쓰려면 OpenAI 호환 API 환경변수(`LLM_PROFILE` 또는 `LLM_BASE_URL`·`LLM_API_KEY`·`LLM_MODEL`)를 지정하고 설정에서 `생성기 = llm` 으로 바꾼다.
 
